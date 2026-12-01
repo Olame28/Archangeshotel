@@ -81,6 +81,25 @@ export default function AdminDashboard() {
   const [sendingReply, setSendingReply] = useState(false);
   const [detailsModal, setDetailsModal] = useState<{ open: boolean; res?: Reservation }>({ open: false });
 
+  const loadData = async () => {
+    setLoading(true);
+    try {
+      const [resRes, settingsRes] = await Promise.all([
+        fetch("/api/admin/reservations"),
+        fetch("/api/admin/settings")
+      ]);
+      const resData = await resRes.json();
+      const settingsData = await settingsRes.json();
+      
+      if (resData.success) setReservations(resData.reservations);
+      if (settingsData.success) {
+        setRooms(settingsData.rooms);
+        setHalls(settingsData.halls);
+      }
+    } catch (err) { console.error(err); }
+    finally { setLoading(false); }
+  };
+
   // Restaure la session si le cookie est valide
   useEffect(() => {
     (async () => {
@@ -120,25 +139,6 @@ export default function AdminDashboard() {
         loadData();
       } else alert("Accès refusé");
     } catch { alert("Erreur de connexion"); }
-  };
-
-  const loadData = async () => {
-    setLoading(true);
-    try {
-      const [resRes, settingsRes] = await Promise.all([
-        fetch("/api/admin/reservations"),
-        fetch("/api/admin/settings")
-      ]);
-      const resData = await resRes.json();
-      const settingsData = await settingsRes.json();
-      
-      if (resData.success) setReservations(resData.reservations);
-      if (settingsData.success) {
-        setRooms(settingsData.rooms);
-        setHalls(settingsData.halls);
-      }
-    } catch (err) { console.error(err); }
-    finally { setLoading(false); }
   };
 
   const updateReservationStatus = async (id: string, status: string) => {

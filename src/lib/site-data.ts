@@ -128,7 +128,38 @@ function parseJsonArray(value: string | null | undefined): string[] {
 }
 
 export async function getSiteData(): Promise<SiteData> {
-  const [
+  const empty = {
+    contentRows: [] as { key: string; value: string }[],
+    rooms: [] as Awaited<ReturnType<typeof prisma.room.findMany>>,
+    halls: [] as Awaited<ReturnType<typeof prisma.hall.findMany>>,
+    menuItems: [] as Awaited<ReturnType<typeof prisma.menuItem.findMany>>,
+    events: [] as Awaited<ReturnType<typeof prisma.event.findMany>>,
+    images: [] as Awaited<ReturnType<typeof prisma.image.findMany>>,
+    videos: [] as Awaited<ReturnType<typeof prisma.video.findMany>>,
+    services: [] as Awaited<ReturnType<typeof prisma.service.findMany>>,
+    paymentMethods: [] as Awaited<ReturnType<typeof prisma.paymentMethod.findMany>>,
+    themes: [] as Awaited<ReturnType<typeof prisma.theme.findMany>>,
+  };
+
+  let data = empty;
+  try {
+    data = {
+      contentRows: await prisma.content.findMany(),
+      rooms: await prisma.room.findMany({ orderBy: { order: "asc" } }),
+      halls: await prisma.hall.findMany({ orderBy: { order: "asc" } }),
+      menuItems: await prisma.menuItem.findMany({ orderBy: { order: "asc" } }),
+      events: await prisma.event.findMany({ orderBy: { order: "asc" } }),
+      images: await prisma.image.findMany({ orderBy: { order: "asc" } }),
+      videos: await prisma.video.findMany({ orderBy: { order: "asc" } }),
+      services: await prisma.service.findMany({ orderBy: { order: "asc" } }),
+      paymentMethods: await prisma.paymentMethod.findMany({ orderBy: { order: "asc" } }),
+      themes: await prisma.theme.findMany({ orderBy: { createdAt: "asc" } }),
+    };
+  } catch (err) {
+    console.error("[site-data] base de données injoignable, contenus de secours utilisés:", err);
+  }
+
+  const {
     contentRows,
     rooms,
     halls,
@@ -139,18 +170,7 @@ export async function getSiteData(): Promise<SiteData> {
     services,
     paymentMethods,
     themes,
-  ] = await Promise.all([
-    prisma.content.findMany(),
-    prisma.room.findMany({ orderBy: { order: "asc" } }),
-    prisma.hall.findMany({ orderBy: { order: "asc" } }),
-    prisma.menuItem.findMany({ orderBy: { order: "asc" } }),
-    prisma.event.findMany({ orderBy: { order: "asc" } }),
-    prisma.image.findMany({ orderBy: { order: "asc" } }),
-    prisma.video.findMany({ orderBy: { order: "asc" } }),
-    prisma.service.findMany({ orderBy: { order: "asc" } }),
-    prisma.paymentMethod.findMany({ orderBy: { order: "asc" } }),
-    prisma.theme.findMany({ orderBy: { createdAt: "asc" } }),
-  ]);
+  } = data;
 
   const content: Record<string, string> = { ...DEFAULT_CONTENT };
   for (const row of contentRows) {

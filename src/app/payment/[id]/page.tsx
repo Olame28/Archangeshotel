@@ -93,20 +93,20 @@ export default function PaymentPage({ params }: { params: Promise<{ id: string }
   const [cardCvv, setCardCvv] = useState("");
   const [cardName, setCardName] = useState("");
 
-  const [token, setToken] = useState<string | null>(null);
+  const [token] = useState<string | null>(() =>
+    typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("t")
+  );
 
   // Fetch reservation
   useEffect(() => {
-    const t = new URLSearchParams(window.location.search).get("t");
-    setToken(t);
-    if (!t) {
-      setError("Lien de paiement invalide");
-      setLoading(false);
-      return;
-    }
     (async () => {
+      if (!token) {
+        setError("Lien de paiement invalide");
+        setLoading(false);
+        return;
+      }
       try {
-        const r = await fetch(`/api/payment/${id}?t=${encodeURIComponent(t)}`);
+        const r = await fetch(`/api/payment/${id}?t=${encodeURIComponent(token)}`);
         const j = await r.json();
         if (j.success) setReservation(j.reservation);
         else setError(j.message || "Réservation introuvable");
@@ -116,7 +116,7 @@ export default function PaymentPage({ params }: { params: Promise<{ id: string }
         setLoading(false);
       }
     })();
-  }, [id]);
+  }, [id, token]);
 
   // Format card number with spaces
   const formatCardNumber = (v: string) => {
