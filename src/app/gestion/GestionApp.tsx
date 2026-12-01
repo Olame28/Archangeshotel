@@ -5,8 +5,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   LayoutDashboard, BedDouble, Users, UtensilsCrossed, Calendar, Image as ImageIcon,
   Palette, FileText, LogOut, Lock, CheckCircle2, Plus, Edit2, Trash2, Video,
-  Sparkles, RefreshCw, Eye, Save, X, Upload, CreditCard, Type, Globe, ChevronRight,
-  XCircle, Zap, GripVertical,
+  Sparkles, RefreshCw, Eye, Save, X, Upload, CreditCard, Type, ChevronRight,
+  XCircle, Zap,
 } from "lucide-react";
 
 /* ─── Types ─── */
@@ -19,7 +19,6 @@ type ImageItem = { id: string; filename: string; url: string; category: string; 
 type Theme = { id: string; name: string; primaryColor: string; secondaryColor: string; accentColor: string; backgroundColor: string; textColor: string; layoutVariant: string; heroStyle: string; headerStyle: string; cardStyle: string; fontHeading: string; fontBody: string; active: boolean };
 type VideoItem = { id: string; title: string; url: string; category: string; thumbnail?: string; order: number };
 type Service = { id: number; icon: string; title: string; description: string; order: number };
-type PaymentMethod = { id: string; name: string; provider?: string; icon: string; colorFrom: string; colorTo: string; available: boolean; description: string; order: number };
 
 type Tab = "overview" | "textes" | "medias" | "chambres" | "salles" | "restaurant" | "evenements" | "videos" | "services" | "paiements" | "themes";
 
@@ -82,7 +81,6 @@ export default function GestionApp() {
   const [themes, setThemes] = useState<Theme[]>([]);
   const [videos, setVideos] = useState<VideoItem[]>([]);
   const [services, setServices] = useState<Service[]>([]);
-  const [payments, setPayments] = useState<PaymentMethod[]>([]);
 
   const [contentFilter, setContentFilter] = useState("all");
   const [imageFilter, setImageFilter] = useState("all");
@@ -116,13 +114,7 @@ export default function GestionApp() {
       if (t.ok) setThemes((await t.json()).themes || []);
       if (v.ok) setVideos((await v.json()).videos || []);
       if (s.ok) setServices((await s.json()).services || []);
-      // Payments via public API
-      const pub = await fetch("/api/site");
-      if (pub.ok) {
-        const d = await pub.json();
-        setPayments(d.paymentMethods || []);
-      }
-    } catch (err) {
+    } catch {
       notify("error", "Erreur de chargement");
     } finally {
       setLoading(false);

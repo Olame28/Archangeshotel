@@ -21,18 +21,15 @@ import {
   Settings,
   Printer,
   Send,
-  Plus,
   DollarSign,
   ChevronRight,
   Reply,
   ShieldCheck,
   Trash2,
   Download,
-  BarChart3,
   CreditCard,
   MessageSquare
 } from "lucide-react";
-import Link from "next/link";
 
 type Reservation = {
   id: string;
@@ -122,7 +119,7 @@ export default function AdminDashboard() {
         setIsAuthenticated(true);
         loadData();
       } else alert("Accès refusé");
-    } catch (err) { alert("Erreur de connexion"); }
+    } catch { alert("Erreur de connexion"); }
   };
 
   const loadData = async () => {
@@ -151,7 +148,7 @@ export default function AdminDashboard() {
         body: JSON.stringify({ id, status }),
       });
       if (res.ok) loadData();
-    } catch (err) { alert("Erreur de mise à jour"); }
+    } catch { alert("Erreur de mise à jour"); }
   };
 
   const deleteReservation = async (id: string) => {
@@ -162,7 +159,7 @@ export default function AdminDashboard() {
       });
       if (res.ok) loadData();
       else alert("Erreur de suppression");
-    } catch (err) { alert("Erreur de suppression"); }
+    } catch { alert("Erreur de suppression"); }
   };
 
   const updatePrice = async (type: "room" | "hall", id: number, newPrice: string) => {
@@ -174,7 +171,7 @@ export default function AdminDashboard() {
         body: JSON.stringify({ type, id, price }),
       });
       if (res.ok) loadData();
-    } catch (err) { alert("Erreur prix"); }
+    } catch { alert("Erreur prix"); }
   };
 
   const handleSendReply = async () => {
@@ -196,7 +193,7 @@ export default function AdminDashboard() {
         loadData();
         alert("Réponse envoyée !");
       }
-    } catch (err) { alert("Erreur envoi"); }
+    } catch { alert("Erreur envoi"); }
     finally { setSendingReply(false); }
   };
 

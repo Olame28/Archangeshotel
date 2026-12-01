@@ -1,36 +1,67 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Archanges Hôtel
 
-## Getting Started
+Site vitrine + CMS + réservations pour l'Archanges Hôtel (Minova, Sud-Kivu, RDC).
+Production : https://archangeshotel.com
 
-First, run the development server:
+## Stack
+
+- **Next.js 16** (App Router) + **React 19** + **TypeScript**
+- **Tailwind CSS 4**, framer-motion, lucide-react
+- **Prisma 6** + **PostgreSQL**
+- **nodemailer** (SMTP Zoho) pour les emails
+- Authentification admin par sessions signées HMAC (sans dépendance externe)
+
+## Démarrage
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # puis remplir les variables
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Voir `.env.example` pour la liste des variables requises
+(`DATABASE_URL`, `SMTP_*`, `SESSION_SECRET`, `ADMIN_PASSWORD`, `GESTION_PASSWORD`).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Commande | Rôle |
+|---|---|
+| `npm run dev` | Serveur de développement |
+| `npm run build` | Build de production (`prisma generate` + `db push` + `next build`) |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | Vérification TypeScript |
+| `npm run seed` | Peuple la base avec le contenu par défaut (`prisma/seed.ts`) |
 
-## Learn More
+## Structure
 
-To learn more about Next.js, take a look at the following resources:
+```
+src/
+  app/            # Pages (/, /reservation, /admin, /gestion, /payment/[id])
+    api/          # Routes API (site, reservation, admin/*, gestion/*, payment/*)
+  components/     # Sections du site vitrine + formulaires
+  context/        # LanguageContext (FR/EN), SiteContext (données + thème)
+  data/content.ts # Contenu statique de secours
+  lib/            # prisma, auth (sessions HMAC), rate-limit, site-data, theme-config
+prisma/
+  schema.prisma   # Modèles : Room, Hall, Reservation, Content, MenuItem,
+                  # Event, Image, Theme, Video, Service, PaymentMethod,
+                  # PaymentTransaction
+  seed.ts         # Seed idempotent (tables vides uniquement)
+public/           # Images, uploads CMS
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Espace de gestion
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- `/gestion` — CMS : textes, médias, chambres, salles, menu, événements,
+  vidéos, services, paiements, thèmes.
+- `/admin` — réservations : statuts, réponses email, réglages des prix,
+  export CSV.
 
-## Deploy on Vercel
+## Sécurité
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Sessions signées HMAC avec expiration (`SESSION_SECRET` obligatoire en prod)
+- Rate limiting sur les routes sensibles
+- Validation serveur de toutes les entrées API
+- Uploads CMS : whitelist MIME + taille max + nom généré côté serveur
+- Aucun mot de passe par défaut : `ADMIN_PASSWORD` / `GESTION_PASSWORD`
+  requis en variables d'environnement

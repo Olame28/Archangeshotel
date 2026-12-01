@@ -1,7 +1,7 @@
 async function test() {
   // Test 1: simple POST to reservation API
   try {
-    const res = await fetch("http://localhost:3001/api/reservation", {
+    const res = await fetch("http://localhost:3000/api/reservation", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -26,7 +26,7 @@ async function test() {
 
   // Test 2: check if Prisma can even query
   try {
-    const res2 = await fetch("http://localhost:3001/api/reservation?roomType=1&checkin=2026-06-01&checkout=2026-06-03");
+    const res2 = await fetch("http://localhost:3000/api/reservation?roomType=1&checkin=2026-06-01&checkout=2026-06-03");
     console.log("=== Reservation GET (availability) ===");
     console.log("Status:", res2.status);
     const text2 = await res2.text();

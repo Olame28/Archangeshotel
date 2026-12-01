@@ -1,9 +1,8 @@
 "use client";
 
-import { Sailboat, ArrowRight } from "lucide-react";
+import { Sailboat } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { Reveal } from "@/components/Reveal";
 import { motion } from "framer-motion";
 import { useSiteData } from "@/context/SiteContext";
 

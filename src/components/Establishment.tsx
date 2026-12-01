@@ -4,7 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { UtensilsCrossed, Heart, PartyPopper, Camera, Check, ArrowRight, Calendar, Star, ChevronDown, Sparkles } from "lucide-react";
+import { UtensilsCrossed, PartyPopper, Camera, Check, ArrowRight, Calendar, Star, ChevronDown, Sparkles } from "lucide-react";
 import { Reveal } from "@/components/Reveal";
 import { HallGallery } from "@/components/HallGallery";
 import { useLanguage } from "@/context/LanguageContext";
@@ -12,7 +12,7 @@ import { useSiteData } from "@/context/SiteContext";
 
 export function Establishment() {
   const { t } = useLanguage();
-  const { restaurantImages, menuItems, halls, get } = useSiteData();
+  const { restaurantImages, menuItems, halls } = useSiteData();
   const restaurantImg = restaurantImages[0] || "/images/restaurant/restaurant-1.jpg";
   const photoSpaceImg = restaurantImages[4] || restaurantImages[0] || restaurantImg;
   const RESTAURANT_MENU = menuItems;
