@@ -122,6 +122,9 @@ export async function POST(req: NextRequest) {
     const str = (v: unknown, max: number) =>
       typeof v === "string" && v.trim() ? v.trim().slice(0, max) : undefined;
 
+    let totalAmount: number | null = null;
+    const currency = "USD";
+
     let checkinDate: Date;
     let checkoutDate: Date;
     if (type === "room") {
@@ -151,6 +154,9 @@ export async function POST(req: NextRequest) {
           { status: 409 }
         );
       }
+
+      const nights = Math.round((checkoutDate.getTime() - checkinDate.getTime()) / 86_400_000);
+      totalAmount = room.price * nights;
     } else {
       checkinDate = new Date();
       checkoutDate = new Date();
@@ -188,6 +194,9 @@ export async function POST(req: NextRequest) {
         message: typeof message === "string" ? message.trim().slice(0, MAX_MESSAGE) || undefined : undefined,
         lang: lang === "en" ? "en" : "fr",
         status: "PENDING",
+        totalAmount,
+        currency,
+        paymentStatus: "unpaid",
       },
     });
 

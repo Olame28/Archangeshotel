@@ -62,6 +62,16 @@ model Reservation {
   companyContact   String?
   status           String   @default("PENDING")
   lang             String   @default("fr")
+  totalAmount      Float?
+  currency         String   @default("USD")
+  paymentStatus    String   @default("unpaid")
+  paymentReference String?
+  paidAt           DateTime?
+  paymentTransactions PaymentTransaction[]
+
+  @@index([email])
+  @@index([status])
+  @@index([checkin, checkout])
 }
 
 model Content {
@@ -157,6 +167,22 @@ model Service {
   order       Int      @default(0)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+}
+
+model PaymentTransaction {
+  id            String       @id @default(cuid())
+  reservation   Reservation  @relation(fields: [reservationId], references: [id])
+  reservationId String
+  provider      String
+  reference     String?
+  amount        Float
+  currency      String       @default("USD")
+  status        String       @default("pending")
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([reservationId])
+  @@index([reference])
 }
 
 model PaymentMethod {
