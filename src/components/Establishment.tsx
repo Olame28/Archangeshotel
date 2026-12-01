@@ -69,7 +69,7 @@ export function Establishment() {
                 <span className="font-serif text-2xl">{t("restaurant.tagline")}</span>
               </div>
               <p className="font-sans text-lg leading-relaxed text-navy/80 italic border-l-4 border-gold pl-5 mb-6">
-                "{t("restaurant.quote")}"
+                &quot;{t("restaurant.quote")}&quot;
               </p>
               <p className="font-sans text-base leading-relaxed text-navy/70 mb-8">
                 {t("restaurant.desc")}
@@ -119,7 +119,7 @@ export function Establishment() {
                 Notre Menu Africain
               </h2>
               <p className="mx-auto mt-4 max-w-2xl font-sans text-base text-navy/70">
-                Découvrez nos spécialités culinaires authentiques du cœur de l'Afrique
+                Découvrez nos spécialités culinaires authentiques du cœur de l&apos;Afrique
               </p>
               <div className="mx-auto mt-4 h-0.5 w-16 bg-gold/40" />
             </div>

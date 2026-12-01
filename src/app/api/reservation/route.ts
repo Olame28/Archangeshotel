@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import nodemailer from "nodemailer";
 import { prisma } from "@/lib/prisma";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
+
+const RESERVATION_TYPES = ["room", "restaurant", "event", "photoshoot", "excursion"] as const;
+const PAYMENT_MODES = ["private", "company"] as const;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_MESSAGE = 2000;
 
 function escapeHtml(s: string | undefined | null): string {
   if (s == null) return "";
@@ -10,6 +16,10 @@ function escapeHtml(s: string | undefined | null): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#039;");
+}
+
+function badRequest(message: string) {
+  return NextResponse.json({ success: false, message }, { status: 400 });
 }
 
 async function roomLabelById(id: string | undefined): Promise<string> {
@@ -32,13 +42,13 @@ export async function GET(req: NextRequest) {
   const checkin = searchParams.get("checkin");
   const checkout = searchParams.get("checkout");
 
-  if (!roomType || !checkin || !checkout) {
-    return NextResponse.json({ available: true }); // Fallback
-  }
+  const roomId = parseInt(String(roomType), 10);
+  const start = checkin ? new Date(checkin) : null;
+  const end = checkout ? new Date(checkout) : null;
 
-  const roomId = parseInt(roomType, 10);
-  const start = new Date(checkin);
-  const end = new Date(checkout);
+  if (Number.isNaN(roomId) || !start || !end || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
+    return NextResponse.json({ available: false });
+  }
 
   const conflicts = await prisma.reservation.findMany({
     where: {
@@ -52,12 +62,17 @@ export async function GET(req: NextRequest) {
         },
       ],
     },
+    select: { id: true },
   });
 
   return NextResponse.json({ available: conflicts.length === 0 });
 }
 
 export async function POST(req: NextRequest) {
+  if (!rateLimit(`reservation:${clientIp(req)}`, 8, 60_000)) {
+    return NextResponse.json({ success: false, message: "Trop de demandes, réessayez dans une minute" }, { status: 429 });
+  }
+
   try {
     const data = await req.json();
     const {
@@ -83,103 +98,155 @@ export async function POST(req: NextRequest) {
       message,
       acceptTerms,
       lang,
-    } = data;
+    } = data ?? {};
 
-    if (!acceptTerms) {
-      return NextResponse.json(
-        { success: false, message: "Conditions non acceptées" },
-        { status: 400 }
-      );
-    }
+    // ── Validation serveur ──────────────────────────────
+    if (!RESERVATION_TYPES.includes(type)) return badRequest("Type de réservation invalide");
+    if (!PAYMENT_MODES.includes(paymentMode)) return badRequest("Modalité de paiement invalide");
+    if (acceptTerms !== true) return badRequest("Conditions non acceptées");
 
     const plainName =
-      String(fullname?.trim() || `${String(firstName ?? "").trim()} ${String(lastName ?? "").trim()}`.trim()) ||
-      "";
-    const displayName = escapeHtml(plainName);
-    if (!plainName || !email || !phone) {
-      return NextResponse.json({ success: false, message: "Champs requis manquants" }, { status: 400 });
+      String(fullname?.trim() || `${String(firstName ?? "").trim()} ${String(lastName ?? "").trim()}`.trim()) || "";
+    if (!plainName || plainName.length > 120) return badRequest("Nom invalide");
+    if (typeof email !== "string" || !EMAIL_RE.test(email) || email.length > 254) {
+      return badRequest("Adresse email invalide");
+    }
+    const phoneDigits = String(phone ?? "").replace(/\D/g, "");
+    if (phoneDigits.length < 9 || phoneDigits.length > 15) return badRequest("Numéro de téléphone invalide");
+
+    const guestCount = Number(guests);
+    if (!Number.isInteger(guestCount) || guestCount < 1 || guestCount > 50) {
+      return badRequest("Nombre de personnes invalide");
     }
 
-    // Sauvegarde en base de données
+    const str = (v: unknown, max: number) =>
+      typeof v === "string" && v.trim() ? v.trim().slice(0, max) : undefined;
+
+    let checkinDate: Date;
+    let checkoutDate: Date;
+    if (type === "room") {
+      checkinDate = new Date(checkin);
+      checkoutDate = new Date(checkout);
+      if (Number.isNaN(checkinDate.getTime()) || Number.isNaN(checkoutDate.getTime()) || checkoutDate <= checkinDate) {
+        return badRequest("Dates de séjour invalides");
+      }
+      const roomId = parseInt(String(roomType), 10);
+      if (Number.isNaN(roomId)) return badRequest("Chambre invalide");
+      const room = await prisma.room.findUnique({ where: { id: roomId } });
+      if (!room) return badRequest("Chambre introuvable");
+
+      // Re-vérification de disponibilité avant création
+      const conflicts = await prisma.reservation.count({
+        where: {
+          type: "room",
+          roomId,
+          status: "CONFIRMED",
+          checkin: { lt: checkoutDate },
+          checkout: { gt: checkinDate },
+        },
+      });
+      if (conflicts > 0) {
+        return NextResponse.json(
+          { success: false, message: "Cette chambre n'est plus disponible sur ces dates" },
+          { status: 409 }
+        );
+      }
+    } else {
+      checkinDate = new Date();
+      checkoutDate = new Date();
+    }
+
+    let hallId: number | null = null;
+    if (type === "event") {
+      hallId = parseInt(String(hallType), 10);
+      if (Number.isNaN(hallId)) return badRequest("Salle invalide");
+      const hall = await prisma.hall.findUnique({ where: { id: hallId } });
+      if (!hall) return badRequest("Salle introuvable");
+    }
+
+    // ── Sauvegarde en base de données ──────────────────
     const reservation = await prisma.reservation.create({
       data: {
         type,
-        firstName: firstName || plainName.split(" ")[0] || "",
-        lastName: lastName || plainName.split(" ").slice(1).join(" ") || "",
-        email,
-        phone,
-        countryOfOrigin,
-        nationality,
-        idDocument,
-        cityOfProvenance,
-        stayPurpose,
+        firstName: str(firstName, 60) || plainName.split(" ")[0] || "",
+        lastName: str(lastName, 60) || plainName.split(" ").slice(1).join(" ") || "",
+        email: email.trim(),
+        phone: `+${phoneDigits}`,
+        countryOfOrigin: str(countryOfOrigin, 80),
+        nationality: str(nationality, 80),
+        idDocument: str(idDocument, 60),
+        cityOfProvenance: str(cityOfProvenance, 80),
+        stayPurpose: str(stayPurpose, 200),
         paymentMode,
-        companyName,
-        companyContact,
-        checkin: checkin ? new Date(checkin) : new Date(),
-        checkout: checkout ? new Date(checkout) : new Date(),
-        guests: parseInt(String(guests || 1), 10),
+        companyName: paymentMode === "company" ? str(companyName, 120) : undefined,
+        companyContact: paymentMode === "company" ? str(companyContact, 200) : undefined,
+        checkin: checkinDate,
+        checkout: checkoutDate,
+        guests: guestCount,
         roomId: type === "room" ? parseInt(String(roomType), 10) : null,
-        hallId: type === "event" ? parseInt(String(hallType), 10) : null,
-        message,
-        lang,
+        hallId,
+        message: typeof message === "string" ? message.trim().slice(0, MAX_MESSAGE) || undefined : undefined,
+        lang: lang === "en" ? "en" : "fr",
         status: "PENDING",
       },
     });
 
-    const transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST || "smtp.zoho.com",
-      port: parseInt(process.env.SMTP_PORT || "465", 10),
-      secure: true,
-      auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASSWORD,
-      },
-    });
+    // ── Emails (non bloquants : la réservation est déjà enregistrée) ──
+    let emailSent = true;
+    try {
+      const transporter = nodemailer.createTransport({
+        host: process.env.SMTP_HOST || "smtp.zoho.com",
+        port: parseInt(process.env.SMTP_PORT || "465", 10),
+        secure: true,
+        auth: {
+          user: process.env.SMTP_USER,
+          pass: process.env.SMTP_PASSWORD,
+        },
+      });
 
-    const typeLabels: Record<string, string> = {
-      room: "Chambre",
-      restaurant: "Restaurant",
-      event: "Salle d'événement",
-      photoshoot: "Séance photo",
-      excursion: "Excursion Lac Kivu",
-    };
+      const typeLabels: Record<string, string> = {
+        room: "Chambre",
+        restaurant: "Restaurant",
+        event: "Salle d'événement",
+        photoshoot: "Séance photo",
+        excursion: "Excursion Lac Kivu",
+      };
 
-    const paymentLabels: Record<string, string> = {
-      private: "Particulier (paiement privé)",
-      company: "Entreprise (partenariat / convention)",
-    };
+      const paymentLabels: Record<string, string> = {
+        private: "Particulier (paiement privé)",
+        company: "Entreprise (partenariat / convention)",
+      };
 
-    const e = escapeHtml;
-    const roomLabel = await roomLabelById(roomType);
-    const hallLabel = await hallLabelById(hallType);
-    const roomBlock =
-      type === "room"
-        ? `
+      const e = escapeHtml;
+      const roomLabel = await roomLabelById(roomType);
+      const hallLabel = await hallLabelById(hallType);
+      const roomBlock =
+        type === "room"
+          ? `
       <p><strong>Date d'arrivée:</strong> ${e(checkin)}</p>
       <p><strong>Date de départ:</strong> ${e(checkout)}</p>
       <p><strong>Type de chambre:</strong> ${e(roomLabel)}</p>
     `
-        : "";
-    const hallBlock =
-      type === "event"
-        ? `
+          : "";
+      const hallBlock =
+        type === "event"
+          ? `
       <p><strong>Salle:</strong> ${e(hallLabel)}</p>
     `
-        : "";
+          : "";
 
-    const companyBlock =
-      paymentMode === "company"
-        ? `
+      const companyBlock =
+        paymentMode === "company"
+          ? `
       <p><strong>Raison sociale:</strong> ${e(companyName)}</p>
       <p><strong>Contact facturation:</strong> ${e(companyContact)}</p>
     `
-        : "";
+          : "";
 
-    const emailContent = `
+      const emailContent = `
       <h2>Nouvelle demande de réservation — ${e(typeLabels[type] || type)}</h2>
       <p><strong>ID Réservation (DB):</strong> ${reservation.id}</p>
-      <p><strong>Nom:</strong> ${displayName}</p>
+      <p><strong>Nom:</strong> ${escapeHtml(plainName)}</p>
       <p><strong>E-mail:</strong> ${e(email)}</p>
       <p><strong>Téléphone:</strong> ${e(phone)}</p>
       <p><strong>Pays d'origine:</strong> ${e(countryOfOrigin)}</p>
@@ -192,23 +259,23 @@ export async function POST(req: NextRequest) {
       <p><strong>Type de demande:</strong> ${e(typeLabels[type] || type)}</p>
       ${roomBlock}
       ${hallBlock}
-      <p><strong>Nombre de personnes:</strong> ${e(String(guests))}</p>
+      <p><strong>Nombre de personnes:</strong> ${guestCount}</p>
       <p><strong>Message:</strong> ${e(message) || "—"}</p>
       <hr>
       <p><em>Envoyé depuis le site Archanges Hôtel — Enregistré en base de données.</em></p>
     `;
 
-    await transporter.sendMail({
-      from: `"Archanges Hôtel" <${process.env.SMTP_USER}>`,
-      to: "reservations@archangeshotel.com",
-      subject: `Nouvelle réservation — ${typeLabels[type] || type} — ${plainName}`,
-      html: emailContent,
-      replyTo: email,
-    });
+      await transporter.sendMail({
+        from: `"Archanges Hôtel" <${process.env.SMTP_USER}>`,
+        to: "reservations@archangeshotel.com",
+        subject: `Nouvelle réservation — ${typeLabels[type] || type} — ${plainName}`,
+        html: emailContent,
+        replyTo: email.trim(),
+      });
 
-    const isEn = lang === "en";
-    const clientEmailContent = isEn
-      ? `
+      const isEn = lang === "en";
+      const clientEmailContent = isEn
+        ? `
       <div style="font-family: Georgia, serif; max-width: 600px; margin: 0 auto; color: #060f1b;">
         <div style="text-align: center; margin-bottom: 30px;">
           <h2 style="color: #1a365d; margin: 0;">Archanges Hôtel</h2>
@@ -222,7 +289,7 @@ export async function POST(req: NextRequest) {
           <p style="margin: 0; font-size: 14px;"><strong>ID:</strong> ${reservation.id}</p>
           <p style="margin: 8px 0 0 0; font-size: 14px;"><strong>Type:</strong> ${escapeHtml(typeLabels[type] || type)}</p>
           ${type === "room" ? `<p style="margin: 8px 0 0 0; font-size: 14px;"><strong>Dates:</strong> ${e(checkin)} → ${e(checkout)}</p>` : ""}
-          <p style="margin: 8px 0 0 0; font-size: 14px;"><strong>Guests:</strong> ${guests}</p>
+          <p style="margin: 8px 0 0 0; font-size: 14px;"><strong>Guests:</strong> ${guestCount}</p>
         </div>
         <p style="line-height: 1.6; color: #64748b; font-size: 14px;">
           <strong>Payment Information:</strong><br>
@@ -237,7 +304,7 @@ export async function POST(req: NextRequest) {
         </p>
       </div>
     `
-      : `
+        : `
       <div style="font-family: Georgia, serif; max-width: 600px; margin: 0 auto; color: #060f1b;">
         <div style="text-align: center; margin-bottom: 30px;">
           <h2 style="color: #1a365d; margin: 0;">Archanges Hôtel</h2>
@@ -251,7 +318,7 @@ export async function POST(req: NextRequest) {
           <p style="margin: 0; font-size: 14px;"><strong>ID :</strong> ${reservation.id}</p>
           <p style="margin: 8px 0 0 0; font-size: 14px;"><strong>Type :</strong> ${escapeHtml(typeLabels[type] || type)}</p>
           ${type === "room" ? `<p style="margin: 8px 0 0 0; font-size: 14px;"><strong>Dates :</strong> ${e(checkin)} → ${e(checkout)}</p>` : ""}
-          <p style="margin: 8px 0 0 0; font-size: 14px;"><strong>Personnes :</strong> ${guests}</p>
+          <p style="margin: 8px 0 0 0; font-size: 14px;"><strong>Personnes :</strong> ${guestCount}</p>
         </div>
         <p style="line-height: 1.6; color: #64748b; font-size: 14px;">
           <strong>Informations de paiement :</strong><br>
@@ -267,21 +334,30 @@ export async function POST(req: NextRequest) {
       </div>
     `;
 
-    await transporter.sendMail({
-      from: `"Archanges Hôtel" <${process.env.SMTP_USER}>`,
-      to: email,
-      subject: isEn
-        ? "We received your request — Archanges Hôtel"
-        : "Accusé de réception — Archanges Hôtel",
-      html: clientEmailContent,
-    });
+      await transporter.sendMail({
+        from: `"Archanges Hôtel" <${process.env.SMTP_USER}>`,
+        to: email.trim(),
+        subject: isEn
+          ? "We received your request — Archanges Hôtel"
+          : "Accusé de réception — Archanges Hôtel",
+        html: clientEmailContent,
+      });
+    } catch (mailError) {
+      emailSent = false;
+      console.error("[reservation POST] email failed:", mailError);
+    }
 
-    return NextResponse.json({ success: true, message: "Réservation envoyée avec succès", id: reservation.id });
+    return NextResponse.json({
+      success: true,
+      message: "Réservation envoyée avec succès",
+      id: reservation.id,
+      emailSent,
+    });
   } catch (error) {
+    console.error("[reservation POST]", error);
     return NextResponse.json(
-      { success: false, message: error instanceof Error ? error.message : "Erreur lors de l'envoi de la réservation" },
+      { success: false, message: "Erreur lors de l'envoi de la réservation" },
       { status: 500 }
     );
   }
 }
-

@@ -260,7 +260,7 @@ export const EVENTS = [
   {
     id: 1,
     title: "Gala de louanges et adorations",
-    date: "dimanche 2 mai",
+    date: "2021-05-02",
     type: "past",
     icon: "Calendar",
     description: "Concert d'Évangélisation avec l'Évangéliste Eustache DUNIA",

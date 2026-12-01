@@ -84,6 +84,33 @@ export default function AdminDashboard() {
   const [sendingReply, setSendingReply] = useState(false);
   const [detailsModal, setDetailsModal] = useState<{ open: boolean; res?: Reservation }>({ open: false });
 
+  // Restaure la session si le cookie est valide
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await fetch("/api/admin/login");
+        const data = await res.json();
+        if (data.authenticated) {
+          setIsAuthenticated(true);
+          loadData();
+        }
+      } catch {
+        // pas de session valide
+      }
+    })();
+  }, []);
+
+  const handleLogout = async () => {
+    try {
+      await fetch("/api/admin/logout", { method: "POST" });
+    } finally {
+      setIsAuthenticated(false);
+      setReservations([]);
+      setRooms([]);
+      setHalls([]);
+    }
+  };
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -255,7 +282,7 @@ export default function AdminDashboard() {
           </div>
           <form onSubmit={handleLogin} className="space-y-6">
             <div className="space-y-2">
-              <label className="text-xs font-bold uppercase tracking-widest text-navy/40 ml-1">Clé d'accès</label>
+              <label className="text-xs font-bold uppercase tracking-widest text-navy/40 ml-1">Clé d&apos;accès</label>
               <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full rounded-2xl border-2 border-navy/5 bg-cream/30 p-5 text-navy focus:border-gold focus:outline-none transition-all shadow-inner" placeholder="••••••••" required />
             </div>
             <button type="submit" className="w-full rounded-2xl bg-navy py-5 font-bold text-gold shadow-lg transition-all hover:bg-navy-light hover:shadow-gold/20 active:scale-[0.98]">
@@ -302,7 +329,7 @@ export default function AdminDashboard() {
           ))}
         </nav>
 
-        <button onClick={() => setIsAuthenticated(false)} className="mt-auto flex items-center gap-4 rounded-2xl px-5 py-4 text-sm font-bold text-red-600 transition hover:bg-red-50">
+        <button onClick={handleLogout} className="mt-auto flex items-center gap-4 rounded-2xl px-5 py-4 text-sm font-bold text-red-600 transition hover:bg-red-50">
           <LogOut className="h-5 w-5" /> Quitter
         </button>
       </aside>
@@ -464,7 +491,7 @@ export default function AdminDashboard() {
 
                         {res.message && (
                           <div className="relative rounded-2xl border-l-4 border-gold bg-navy/[0.02] p-5">
-                            <p className="text-sm leading-relaxed text-navy/70 italic">"{res.message}"</p>
+                            <p className="text-sm leading-relaxed text-navy/70 italic">&quot;{res.message}&quot;</p>
                           </div>
                         )}
                         
@@ -624,10 +651,10 @@ export default function AdminDashboard() {
         {activeTab === "settings" && (
           <div className="space-y-8">
             <div className="rounded-3xl border border-navy/10 bg-white p-8 shadow-sm">
-              <h3 className="font-serif text-xl font-bold text-navy mb-6">Informations de l'hôtel</h3>
+              <h3 className="font-serif text-xl font-bold text-navy mb-6">Informations de l&apos;hôtel</h3>
               <div className="grid gap-6 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <label className="text-xs font-bold uppercase tracking-widest text-navy/40">Nom de l'hôtel</label>
+                  <label className="text-xs font-bold uppercase tracking-widest text-navy/40">Nom de l&apos;hôtel</label>
                   <input type="text" defaultValue="Archanges Hôtel" className="w-full rounded-2xl border-2 border-navy/5 bg-cream/30 px-5 py-4 text-sm font-medium focus:border-gold focus:outline-none" />
                 </div>
                 <div className="space-y-2">
@@ -665,7 +692,7 @@ export default function AdminDashboard() {
                   <input type="password" className="w-full rounded-2xl border-2 border-navy/5 bg-cream/30 px-5 py-4 text-sm font-medium focus:border-gold focus:outline-none" placeholder="Configurez dans .env" />
                 </div>
               </div>
-              <p className="mt-4 text-xs text-navy/40">Ces paramètres doivent être configurés dans les variables d'environnement (.env.local)</p>
+              <p className="mt-4 text-xs text-navy/40">Ces paramètres doivent être configurés dans les variables d&apos;environnement (.env.local)</p>
             </div>
 
             <div className="rounded-3xl border border-navy/10 bg-white p-8 shadow-sm">
@@ -747,7 +774,7 @@ export default function AdminDashboard() {
                     <div className="flex justify-between"><span className="text-navy/40">Nom</span><span className="font-bold text-navy">{detailsModal.res.firstName} {detailsModal.res.lastName}</span></div>
                     <div className="flex justify-between"><span className="text-navy/40">Email</span><span className="font-bold text-navy">{detailsModal.res.email}</span></div>
                     <div className="flex justify-between"><span className="text-navy/40">Téléphone</span><span className="font-bold text-navy">{detailsModal.res.phone}</span></div>
-                    {detailsModal.res.countryOfOrigin && <div className="flex justify-between"><span className="text-navy/40">Pays d'origine</span><span className="font-bold text-navy">{detailsModal.res.countryOfOrigin}</span></div>}
+                    {detailsModal.res.countryOfOrigin && <div className="flex justify-between"><span className="text-navy/40">Pays d&apos;origine</span><span className="font-bold text-navy">{detailsModal.res.countryOfOrigin}</span></div>}
                     {detailsModal.res.nationality && <div className="flex justify-between"><span className="text-navy/40">Nationalité</span><span className="font-bold text-navy">{detailsModal.res.nationality}</span></div>}
                     {detailsModal.res.idDocument && <div className="flex justify-between"><span className="text-navy/40">Document ID</span><span className="font-bold text-navy">{detailsModal.res.idDocument}</span></div>}
                     {detailsModal.res.cityOfProvenance && <div className="flex justify-between"><span className="text-navy/40">Ville</span><span className="font-bold text-navy">{detailsModal.res.cityOfProvenance}</span></div>}
@@ -785,7 +812,7 @@ export default function AdminDashboard() {
                     {detailsModal.res.message && (
                       <div>
                         <span className="text-navy/40 block mb-1">Message client</span>
-                        <p className="text-navy italic">"{detailsModal.res.message}"</p>
+                        <p className="text-navy italic">&quot;{detailsModal.res.message}&quot;</p>
                       </div>
                     )}
                     {detailsModal.res.adminNotes && (

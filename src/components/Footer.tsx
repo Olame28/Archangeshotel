@@ -36,7 +36,7 @@ export function Footer() {
               </div>
             </Link>
             <p className="font-sans text-base leading-relaxed text-cream/60 mb-8 max-w-sm">
-              Une oasis de luxe au bord du lac Kivu. Archanges Hôtel redéfinit l'hospitalité avec ses chambres d'exception, le Restaurant Maman Rica et ses espaces de réception prestigieux.
+              Une oasis de luxe au bord du lac Kivu. Archanges Hôtel redéfinit l&apos;hospitalité avec ses chambres d&apos;exception, le Restaurant Maman Rica et ses espaces de réception prestigieux.
             </p>
             <div className="flex gap-4 mt-auto">
               <Link

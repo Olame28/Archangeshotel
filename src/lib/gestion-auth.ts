@@ -1,11 +1,14 @@
-import { NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
+import { isAuthenticated, verifyPassword } from "@/lib/auth";
 
 export function isGestionAuthenticated(req: NextRequest): boolean {
-  return req.cookies.get("gestion_session")?.value === "active";
+  return isAuthenticated(req, "gestion");
+}
+
+export function verifyGestionPassword(password: unknown): boolean {
+  return verifyPassword("gestion", password);
 }
 
 export function gestionUnauthorized() {
   return Response.json({ success: false, message: "Unauthorized" }, { status: 401 });
 }
-
-export const GESTION_PASSWORD = process.env.GESTION_PASSWORD || process.env.ADMIN_PASSWORD || "archanges2026";

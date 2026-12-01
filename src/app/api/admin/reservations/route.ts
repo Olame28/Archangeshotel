@@ -1,12 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { isAuthenticated } from "@/lib/auth";
+
+const RESERVATION_STATUSES = ["PENDING", "CONFIRMED", "CANCELLED"] as const;
+
+function unauthorized() {
+  return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
+}
 
 export async function GET(req: NextRequest) {
-  const session = req.cookies.get("admin_session");
-
-  if (session?.value !== "active") {
-    return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
-  }
+  if (!isAuthenticated(req, "admin")) return unauthorized();
 
   try {
     const reservations = await prisma.reservation.findMany({
@@ -21,38 +24,42 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ success: true, reservations });
   } catch (error) {
-    return NextResponse.json({ success: false, error: error instanceof Error ? error.message : 'Unknown error' }, { status: 500 });
+    console.error("[admin/reservations GET]", error);
+    return NextResponse.json({ success: false, message: "Erreur serveur" }, { status: 500 });
   }
 }
 
 export async function PATCH(req: NextRequest) {
-  const session = req.cookies.get("admin_session");
-  if (session?.value !== "active") {
-    return NextResponse.json({ success: false }, { status: 401 });
-  }
+  if (!isAuthenticated(req, "admin")) return unauthorized();
 
   try {
     const { id, status } = await req.json();
+
+    if (typeof id !== "string" || !id) {
+      return NextResponse.json({ success: false, message: "ID requis" }, { status: 400 });
+    }
+    if (!RESERVATION_STATUSES.includes(status)) {
+      return NextResponse.json({ success: false, message: "Statut invalide" }, { status: 400 });
+    }
+
     const updated = await prisma.reservation.update({
       where: { id },
       data: { status },
     });
     return NextResponse.json({ success: true, reservation: updated });
   } catch (error) {
-    return NextResponse.json({ success: false, error: error instanceof Error ? error.message : 'Unknown error' }, { status: 500 });
+    console.error("[admin/reservations PATCH]", error);
+    return NextResponse.json({ success: false, message: "Erreur serveur" }, { status: 500 });
   }
 }
 
 export async function DELETE(req: NextRequest) {
-  const session = req.cookies.get("admin_session");
-  if (session?.value !== "active") {
-    return NextResponse.json({ success: false }, { status: 401 });
-  }
+  if (!isAuthenticated(req, "admin")) return unauthorized();
 
   try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
-    
+
     if (!id) {
       return NextResponse.json({ success: false, message: "ID requis" }, { status: 400 });
     }
@@ -60,9 +67,10 @@ export async function DELETE(req: NextRequest) {
     await prisma.reservation.delete({
       where: { id },
     });
-    
+
     return NextResponse.json({ success: true });
   } catch (error) {
-    return NextResponse.json({ success: false, error: error instanceof Error ? error.message : 'Unknown error' }, { status: 500 });
+    console.error("[admin/reservations DELETE]", error);
+    return NextResponse.json({ success: false, message: "Erreur serveur" }, { status: 500 });
   }
 }

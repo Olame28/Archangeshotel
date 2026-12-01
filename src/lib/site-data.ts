@@ -259,7 +259,11 @@ export async function seedDatabaseIfEmpty(): Promise<boolean> {
         data: {
           title: event.title,
           description: event.description,
-          date: event.date ? new Date() : null,
+          date: (() => {
+            if (!event.date) return null;
+            const d = new Date(event.date);
+            return Number.isNaN(d.getTime()) ? null : d;
+          })(),
           image: event.image,
           link: event.link || null,
           isVideo: event.isVideo || false,
@@ -438,7 +442,13 @@ export async function getSiteData(): Promise<SiteData> {
       id: e.id,
       title: e.title,
       description: e.description || "",
-      date: e.date?.toISOString(),
+      date: e.date
+        ? new Date(e.date).toLocaleDateString("fr-FR", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+          })
+        : undefined,
       image: e.image || undefined,
       link: e.link || undefined,
       isVideo: e.isVideo,

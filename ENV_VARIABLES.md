@@ -1,6 +1,7 @@
 # Variables d'environnement pour la production
 
-Ces variables doivent être configurées dans les settings de votre hébergeur (Vercel, VPS, etc.)
+Ces variables doivent être configurées dans les settings de votre hébergeur (Vercel, VPS, etc.).
+Copiez `.env.example` comme modèle. **Ne commitez jamais de valeurs réelles.**
 
 ## Base de données
 ```
@@ -21,9 +22,19 @@ SMTP_PASSWORD=votre_mot_de_passe_email
 
 ## Authentification
 ```
-GESTION_PASSWORD=archanges2026
-ADMIN_PASSWORD=archanges2026
+SESSION_SECRET=<chaine-longue-aleatoire>
+ADMIN_PASSWORD=<mot-de-passe-fort-admin>
+GESTION_PASSWORD=<mot-de-passe-fort-gestion>
 ```
+
+- `SESSION_SECRET` : secret de signature des cookies de session. Obligatoire.
+  Générez-le avec `openssl rand -hex 32` ou un gestionnaire de mots de passe.
+- `ADMIN_PASSWORD` : mot de passe de l'espace `/admin` (réservations).
+- `GESTION_PASSWORD` : mot de passe de l'espace `/gestion` (CMS).
+  Si absent, `ADMIN_PASSWORD` est utilisé pour les deux.
+
+**Important** : aucun mot de passe par défaut n'existe dans le code. Sans ces
+variables, les pages `/admin` et `/gestion` refusent toute connexion.
 
 ## Comment obtenir une base PostgreSQL gratuite?
 

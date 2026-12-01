@@ -44,10 +44,13 @@ Dans la page de configuration du projet Vercel:
 - Valeur: votre mot de passe email Zoho
 
 **GESTION_PASSWORD**
-- Valeur: `archanges2026` (ou votre mot de passe choisi)
+- Valeur: votre mot de passe CMS choisi (fort, unique)
 
 **ADMIN_PASSWORD**
-- Valeur: `archanges2026` (ou votre mot de passe choisi)
+- Valeur: votre mot de passe admin choisi (fort, unique)
+
+**SESSION_SECRET**
+- Valeur: chaîne aléatoire longue (ex: `openssl rand -hex 32`) — obligatoire pour les sessions
 
 3. Cliquez sur "Add" pour chaque variable
 4. Cliquez sur "Deploy"

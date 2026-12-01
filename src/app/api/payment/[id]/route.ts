@@ -1,12 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { verifyPublicToken } from "@/lib/auth";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
+
+const PAYMENT_SCOPE = "payment";
+
+function forbidden() {
+  return NextResponse.json({ success: false, message: "Lien invalide ou expiré" }, { status: 403 });
+}
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await params;
+    const token = req.nextUrl.searchParams.get("t");
+    if (!verifyPublicToken(PAYMENT_SCOPE, id, token)) return forbidden();
+
     const reservation = await prisma.reservation.findUnique({
       where: { id },
       include: { room: true, hall: true },
@@ -22,7 +33,8 @@ export async function GET(
 
     return NextResponse.json({ success: true, reservation });
   } catch (error) {
-    return NextResponse.json({ success: false, message: error instanceof Error ? error.message : 'Erreur serveur' }, { status: 500 });
+    console.error("[payment GET]", error);
+    return NextResponse.json({ success: false, message: "Erreur serveur" }, { status: 500 });
   }
 }
 
@@ -30,16 +42,29 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  if (!rateLimit(`payment:${clientIp(req)}`, 20, 60_000)) {
+    return NextResponse.json({ success: false, message: "Trop de requêtes" }, { status: 429 });
+  }
+
   try {
     const { id } = await params;
+    const token = req.nextUrl.searchParams.get("t");
+    if (!verifyPublicToken(PAYMENT_SCOPE, id, token)) return forbidden();
+
     const { paymentMethod, transactionRef } = await req.json();
+
+    if (typeof paymentMethod !== "string" || paymentMethod.length > 100) {
+      return NextResponse.json({ success: false, message: "Méthode de paiement invalide" }, { status: 400 });
+    }
+    if (transactionRef !== undefined && transactionRef !== null && (typeof transactionRef !== "string" || transactionRef.length > 200)) {
+      return NextResponse.json({ success: false, message: "Référence invalide" }, { status: 400 });
+    }
 
     const reservation = await prisma.reservation.findUnique({ where: { id } });
     if (!reservation) {
       return NextResponse.json({ success: false, message: "Réservation introuvable" }, { status: 404 });
     }
 
-    // Update reservation with payment info
     await prisma.reservation.update({
       where: { id },
       data: {
@@ -52,6 +77,7 @@ export async function PATCH(
 
     return NextResponse.json({ success: true, message: "Paiement enregistré" });
   } catch (error) {
-    return NextResponse.json({ success: false, error: error instanceof Error ? error.message : 'Unknown error' }, { status: 500 });
+    console.error("[payment PATCH]", error);
+    return NextResponse.json({ success: false, message: "Erreur serveur" }, { status: 500 });
   }
 }

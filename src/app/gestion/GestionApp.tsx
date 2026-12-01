@@ -226,7 +226,7 @@ export default function GestionApp() {
           <div className="text-center mb-8">
             <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-500 text-white mb-4"><Lock className="h-8 w-8" /></div>
             <h1 className="text-2xl font-bold text-slate-900">Gestion Archanges</h1>
-            <p className="text-sm text-slate-500 mt-1">CMS — Gérez l'intégralité du site</p>
+            <p className="text-sm text-slate-500 mt-1">CMS — Gérez l&apos;intégralité du site</p>
           </div>
           <form onSubmit={login} className="space-y-4">
             <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Mot de passe" className="w-full h-12 rounded-xl border-2 border-slate-200 px-4 focus:border-amber-500 focus:outline-none" />

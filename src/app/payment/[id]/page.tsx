@@ -93,11 +93,20 @@ export default function PaymentPage({ params }: { params: Promise<{ id: string }
   const [cardCvv, setCardCvv] = useState("");
   const [cardName, setCardName] = useState("");
 
+  const [token, setToken] = useState<string | null>(null);
+
   // Fetch reservation
   useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get("t");
+    setToken(t);
+    if (!t) {
+      setError("Lien de paiement invalide");
+      setLoading(false);
+      return;
+    }
     (async () => {
       try {
-        const r = await fetch(`/api/payment/${id}`);
+        const r = await fetch(`/api/payment/${id}?t=${encodeURIComponent(t)}`);
         const j = await r.json();
         if (j.success) setReservation(j.reservation);
         else setError(j.message || "Réservation introuvable");
@@ -124,10 +133,10 @@ export default function PaymentPage({ params }: { params: Promise<{ id: string }
 
   // Submit payment
   const handleSubmit = async () => {
-    if (!reservation || !method) return;
+    if (!reservation || !method || !token) return;
     setSubmitting(true);
     try {
-      await fetch(`/api/payment/${id}`, {
+      await fetch(`/api/payment/${id}?t=${encodeURIComponent(token || "")}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -170,9 +179,9 @@ export default function PaymentPage({ params }: { params: Promise<{ id: string }
         <div className="max-w-md text-center">
           <AlertCircle className="mx-auto h-12 w-12 text-red-400" />
           <h2 className="mt-4 font-serif text-xl text-cream">{error}</h2>
-          <p className="mt-2 font-sans text-sm text-cream/50">Veuillez vérifier le lien ou contacter l'hôtel.</p>
+          <p className="mt-2 font-sans text-sm text-cream/50">Veuillez vérifier le lien ou contacter l&apos;hôtel.</p>
           <a href={`tel:${site.phonesRaw[0]}`} className="mt-6 inline-block rounded-full bg-gold px-6 py-2.5 font-sans text-xs font-bold uppercase tracking-widest text-navy">
-            Appeler l'hôtel
+            Appeler l&apos;hôtel
           </a>
         </div>
       </div>
@@ -665,7 +674,7 @@ export default function PaymentPage({ params }: { params: Promise<{ id: string }
 
             {/* Phone */}
             <div className="mt-5 rounded-2xl border border-white/5 bg-white/3 p-4 text-center backdrop-blur-sm">
-              <p className="font-sans text-[9px] font-bold uppercase tracking-widest text-cream/30">Besoin d'aide ?</p>
+              <p className="font-sans text-[9px] font-bold uppercase tracking-widest text-cream/30">Besoin d&apos;aide ?</p>
               <a href={`tel:${site.phonesRaw[0]}`} className="mt-1 block font-serif text-base text-gold hover:text-gold/80">
                 {site.phones[0]}
               </a>
