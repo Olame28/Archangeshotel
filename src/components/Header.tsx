@@ -20,6 +20,7 @@ export function Header() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [activeSection, setActiveSection] = useState<string | null>(null);
   const { lang, setLang, t } = useLanguage();
   const { get } = useSiteData();
   const siteName = get("site.name", "Archanges Hôtel");
@@ -32,21 +33,42 @@ export function Header() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  useEffect(() => {
-    document.body.style.overflow = open ? "hidden" : "";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [open]);
-
   const nav: NavItem[] = [
     { href: "/#galerie", label: t("nav.gallery") },
     { href: "/#chambres", label: t("nav.rooms") },
     { href: "/#restaurant", label: t("nav.restaurant") },
     { href: "/#evenements", label: t("nav.events") },
     { href: "/#lac-kivu", label: t("nav.lake") },
+    { href: "/#services", label: t("nav.services") },
     { href: "/#contact", label: t("nav.contact") },
   ];
+
+  // Scroll-spy : surligne la section visible dans la barre de navigation
+  useEffect(() => {
+    if (pathname !== "/") return;
+    const ids = nav.map((n) => n.href.split("#")[1]).filter(Boolean);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) setActiveSection(entry.target.id);
+        }
+      },
+      { rootMargin: "-35% 0px -60% 0px", threshold: 0 }
+    );
+    ids.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
+
+  useEffect(() => {
+    document.body.style.overflow = open ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [open]);
 
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, item: NavItem) => {
     setOpen(false);
@@ -88,16 +110,28 @@ export function Header() {
           </Link>
 
           <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Navigation principale">
-            {nav.map((item) => (
-              <Link
-                key={item.href + item.label}
-                href={item.href}
-                onClick={(e) => handleNavClick(e, item)}
-                className="link-underline rounded-full px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/70 transition-colors hover:text-white xl:px-4 xl:text-[11px]"
-              >
-                {item.label}
-              </Link>
-            ))}
+            {nav.map((item) => {
+              const sectionId = item.href.split("#")[1];
+              const isActive = pathname === "/" && activeSection === sectionId;
+              return (
+                <Link
+                  key={item.href + item.label}
+                  href={item.href}
+                  onClick={(e) => handleNavClick(e, item)}
+                  aria-current={isActive ? "true" : undefined}
+                  className={`link-underline relative rounded-full px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.16em] transition-colors xl:px-4 xl:text-[11px] ${
+                    isActive
+                      ? "text-[var(--gold-light)]"
+                      : "text-white/70 hover:text-white"
+                  }`}
+                >
+                  {item.label}
+                  {isActive && (
+                    <span className="absolute -bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-[var(--gold)]" />
+                  )}
+                </Link>
+              );
+            })}
           </nav>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
@@ -139,8 +173,11 @@ export function Header() {
             transition={{ duration: 0.35 }}
             className="fixed inset-0 z-40 flex flex-col bg-[var(--theme-secondary)] pt-28"
           >
-            <nav className="flex flex-1 flex-col justify-center gap-1 px-8">
-              {[{ href: "/", label: t("nav.home") }, ...nav].map((item, i) => (
+            <nav className="flex flex-1 flex-col justify-center gap-1 overflow-y-auto px-8">
+              {[{ href: "/", label: t("nav.home") }, ...nav].map((item, i) => {
+                const sectionId = item.href.split("#")[1];
+                const isActive = pathname === "/" && sectionId && activeSection === sectionId;
+                return (
                 <motion.div
                   key={item.href + item.label}
                   initial={{ opacity: 0, x: -24 }}
@@ -160,13 +197,14 @@ export function Header() {
                     }}
                     className="group flex items-baseline gap-4 border-b border-white/10 py-4"
                   >
-                    <span className="font-serif text-4xl font-light text-white/90 transition-colors group-hover:text-[var(--gold-light)]">
+                    <span className={`font-serif text-4xl font-light transition-colors ${isActive ? "text-[var(--gold-light)]" : "text-white/90 group-hover:text-[var(--gold-light)]"}`}>
                       {item.label}
                     </span>
-                    <ArrowUpRight className="h-5 w-5 text-[var(--gold)] opacity-0 transition-opacity group-hover:opacity-100" />
+                    <ArrowUpRight className={`ml-auto h-5 w-5 text-[var(--gold)] transition-opacity ${isActive ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`} />
                   </Link>
                 </motion.div>
-              ))}
+                );
+              })}
             </nav>
             <div className="space-y-4 px-8 pb-10">
               <Link href="/reservation" onClick={() => setOpen(false)} className="btn btn-light w-full">
