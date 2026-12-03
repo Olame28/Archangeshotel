@@ -35,7 +35,7 @@ export function SitePage() {
   return (
     <ThemeWrapper>
       <Header />
-      <main className="flex-1">
+      <main id="contenu" className="flex-1">
         {order.map((id) => {
           const Component = SECTIONS[id];
           if (!Component) return null;

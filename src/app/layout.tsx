@@ -52,6 +52,31 @@ export const metadata: Metadata = {
   },
 };
 
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Hotel",
+  name: "Archanges Hôtel Minova",
+  description:
+    "Hôtel de luxe au bord du lac Kivu à Minova, Sud-Kivu, RDC. Chambres, suites, restaurant Maman Rica, salles de réception, excursions sur le lac.",
+  url: "https://archangeshotel.com",
+  telephone: "+243997721582",
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: "Route Bulenga, Budondo",
+    addressLocality: "Minova",
+    addressRegion: "Sud-Kivu",
+    addressCountry: "CD",
+  },
+  amenityFeature: [
+    { "@type": "LocationFeatureSpecification", name: "Restaurant", value: true },
+    { "@type": "LocationFeatureSpecification", name: "Salle de conférence", value: true },
+    { "@type": "LocationFeatureSpecification", name: "Vue sur le lac", value: true },
+  ],
+  priceRange: "$$",
+  checkinTime: "14:00",
+  checkoutTime: "11:00",
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -60,6 +85,16 @@ export default function RootLayout({
   return (
     <html lang="fr" className={`${manrope.variable} ${cormorant.variable} h-full scroll-smooth antialiased`}>
       <body className="min-h-full flex flex-col bg-cream font-sans text-navy">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+        <a
+          href="#contenu"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[9999] focus:rounded-full focus:bg-[var(--gold)] focus:px-5 focus:py-2.5 focus:text-xs focus:font-bold focus:uppercase focus:tracking-widest focus:text-navy"
+        >
+          Aller au contenu
+        </a>
         <LanguageProvider>
           {children}
           <GlobalChrome />

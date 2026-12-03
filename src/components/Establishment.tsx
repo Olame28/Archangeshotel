@@ -12,6 +12,15 @@ import { useSiteData } from "@/context/SiteContext";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
+const MENU_CATEGORY_LABELS: Record<string, string> = {
+  starter: "Entrée",
+  main: "Plat",
+  dessert: "Dessert",
+  drink: "Boisson",
+  entree: "Entrée",
+  plat: "Plat",
+};
+
 export function Establishment() {
   const { t } = useLanguage();
   const { restaurantImages, menuItems, halls, get } = useSiteData();
@@ -161,7 +170,7 @@ export function Establishment() {
                           {String(idx + 1).padStart(2, "0")}
                         </span>
                         <span className="rounded-full border border-white/15 px-3 py-1 text-[9px] font-semibold uppercase tracking-[0.2em] text-white/50">
-                          {dish.category}
+                          {MENU_CATEGORY_LABELS[dish.category] || dish.category}
                         </span>
                       </div>
                       <h3 className="font-serif text-xl font-medium text-white">{dish.name}</h3>

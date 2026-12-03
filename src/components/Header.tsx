@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, Globe, ArrowUpRight } from "lucide-react";
-import { logoPath } from "@/lib/site";
+import { logoPath, site } from "@/lib/site";
 import { useLanguage } from "@/context/LanguageContext";
 import { useSiteData } from "@/context/SiteContext";
 
@@ -40,7 +40,7 @@ export function Header() {
   }, [open]);
 
   const nav: NavItem[] = [
-    { href: "/#gallery", label: t("nav.gallery") },
+    { href: "/#galerie", label: t("nav.gallery") },
     { href: "/#chambres", label: t("nav.rooms") },
     { href: "/#restaurant", label: t("nav.restaurant") },
     { href: "/#evenements", label: t("nav.events") },
@@ -168,10 +168,29 @@ export function Header() {
                 </motion.div>
               ))}
             </nav>
-            <div className="px-8 pb-10">
+            <div className="space-y-4 px-8 pb-10">
               <Link href="/reservation" onClick={() => setOpen(false)} className="btn btn-light w-full">
                 {t("hero.book")}
               </Link>
+              <div className="flex items-center justify-center gap-6 border-t border-white/10 pt-5 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/45">
+                {site.phones.slice(0, 2).map((p) => (
+                  <a
+                    key={p}
+                    href={`tel:${p.replace(/\s/g, "")}`}
+                    className="transition-colors hover:text-[var(--gold-light)]"
+                  >
+                    {p}
+                  </a>
+                ))}
+                <a
+                  href={site.social.whatsapp}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transition-colors hover:text-[var(--gold-light)]"
+                >
+                  WhatsApp
+                </a>
+              </div>
             </div>
           </motion.div>
         )}

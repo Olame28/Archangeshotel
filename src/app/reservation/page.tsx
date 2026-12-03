@@ -17,7 +17,7 @@ export default async function ReservationPage() {
     <SiteProvider data={data}>
       <ThemeWrapper>
         <Header />
-        <main className="flex-1">
+        <main id="contenu" className="flex-1">
           <ReservationWizard />
         </main>
         <Footer />
