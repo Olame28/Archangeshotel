@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   LayoutDashboard, BedDouble, Users, UtensilsCrossed, Calendar, Image as ImageIcon,
   Palette, FileText, LogOut, Lock, CheckCircle2, Plus, Edit2, Trash2, Video,
-  Sparkles, RefreshCw, Eye, Save, X, Upload, CreditCard, Type, ChevronRight,
+  Sparkles, RefreshCw, Eye, EyeOff, Save, X, Upload, CreditCard, Type, ChevronRight,
   XCircle, Zap,
 } from "lucide-react";
 
@@ -67,6 +67,7 @@ const IMAGE_CATEGORIES = [
 export default function GestionApp() {
   const [auth, setAuth] = useState<boolean | null>(null);
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [tab, setTab] = useState<Tab>("overview");
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -221,7 +222,12 @@ export default function GestionApp() {
             <p className="text-sm text-navy/50 mt-1">CMS — Gérez l&apos;intégralité du site</p>
           </div>
           <form onSubmit={login} className="space-y-4">
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Mot de passe" className="w-full h-12 rounded-xl border-2 border-navy/15 px-4 focus:border-gold focus:outline-none" />
+            <div className="relative">
+              <input type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Mot de passe" className="w-full h-12 rounded-xl border-2 border-navy/15 px-4 pr-12 focus:border-gold focus:outline-none" />
+              <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} className="absolute right-3 top-1/2 -translate-y-1/2 text-navy/40 transition hover:text-navy">
+                {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+              </button>
+            </div>
             <button type="submit" disabled={loading} className="w-full h-12 rounded-xl bg-gold font-bold text-navy hover:bg-gold-muted disabled:opacity-50">
               {loading ? "Connexion…" : "Accéder au CMS"}
             </button>

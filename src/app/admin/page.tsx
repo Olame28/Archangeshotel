@@ -28,7 +28,9 @@ import {
   Trash2,
   Download,
   CreditCard,
-  MessageSquare
+  MessageSquare,
+  Eye,
+  EyeOff
 } from "lucide-react";
 
 type Reservation = {
@@ -66,6 +68,7 @@ type Hall = { id: number; name: string; price: number; capacity: number };
 export default function AdminDashboard() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [activeTab, setActiveTab] = useState("reservations");
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [rooms, setRooms] = useState<Room[]>([]);
@@ -297,7 +300,12 @@ export default function AdminDashboard() {
           <form onSubmit={handleLogin} className="space-y-6">
             <div className="space-y-2">
               <label className="text-xs font-bold uppercase tracking-widest text-navy/40 ml-1">Clé d&apos;accès</label>
-              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full rounded-2xl border-2 border-navy/5 bg-cream/30 p-5 text-navy focus:border-gold focus:outline-none transition-all shadow-inner" placeholder="••••••••" required />
+              <div className="relative">
+                <input type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} className="w-full rounded-2xl border-2 border-navy/5 bg-cream/30 p-5 pr-14 text-navy focus:border-gold focus:outline-none transition-all shadow-inner" placeholder="••••••••" required />
+                <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} className="absolute right-5 top-1/2 -translate-y-1/2 text-navy/40 transition hover:text-gold">
+                  {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                </button>
+              </div>
             </div>
             <button type="submit" className="w-full rounded-2xl bg-navy py-5 font-bold text-gold shadow-lg transition-all hover:bg-navy-light hover:shadow-gold/20 active:scale-[0.98]">
               DÉVERROUILLER
