@@ -1,86 +1,106 @@
 "use client";
 
 import Image from "next/image";
-import { ArrowRight, Star } from "lucide-react";
 import Link from "next/link";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Reveal } from "@/components/Reveal";
-import { motion } from "framer-motion";
 import { useSiteData } from "@/context/SiteContext";
 
 export function Rooms() {
-  const { rooms, get, theme } = useSiteData();
-  const gridClass =
-    theme.layoutVariant === "editorial"
-      ? "grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-8"
-      : theme.layoutVariant === "minimal"
-        ? "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4"
-        : "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 sm:gap-8";
+  const { rooms, get } = useSiteData();
 
   return (
-    <section id="chambres" className="relative bg-[var(--theme-bg)] section-pad overflow-hidden scroll-mt-24">
-      <div className="relative mx-auto max-w-7xl px-5 sm:px-8">
+    <section id="chambres" className="relative scroll-mt-20 overflow-hidden bg-[var(--theme-bg)] py-24 sm:py-32">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <Reveal>
-          <div className="text-center mb-16">
-            <span className="font-body text-[10px] font-bold uppercase tracking-[0.4em] text-[var(--theme-primary)]">
-              {get("rooms.eyebrow", "Hébergement")}
-            </span>
-            <h2 className="mt-4 font-heading text-3xl text-[var(--theme-text)] sm:text-4xl md:text-5xl">
-              {get("rooms.title", "Chambres & Suites")}
-            </h2>
-            <div className="mx-auto mt-4 h-0.5 w-16 bg-[var(--theme-primary)]/40" />
+          <div className="mb-16 flex flex-col gap-6 md:mb-24 md:flex-row md:items-end md:justify-between">
+            <div>
+              <span className="eyebrow text-[var(--theme-primary)]">
+                {get("rooms.eyebrow", "Hébergement")}
+              </span>
+              <h2 className="display-serif mt-5 text-[clamp(2.5rem,6vw,4.5rem)] font-light leading-[1.02] text-[var(--theme-text)]">
+                {get("rooms.title", "Chambres & Suites")}
+              </h2>
+            </div>
+            <Link
+              href="/reservation"
+              className="link-underline inline-flex items-center gap-2 self-start text-[11px] font-semibold uppercase tracking-[0.25em] text-[var(--theme-text)]/60 transition hover:text-[var(--theme-primary)] md:self-auto"
+            >
+              Réserver un séjour <ArrowUpRight className="h-4 w-4" />
+            </Link>
           </div>
         </Reveal>
 
-        <div className={`grid ${gridClass}`}>
+        <div className="border-t hairline">
           {rooms.map((room, i) => (
-            <motion.article
-              key={room.id}
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.1 }}
-              className="theme-card group flex flex-col overflow-hidden bg-white shadow-xl transition hover:shadow-2xl"
-            >
-              <div className="relative aspect-[4/3] overflow-hidden">
-                {room.image && (
-                  <Image src={room.image} alt={room.name} fill className="object-cover transition duration-700 group-hover:scale-110" sizes="33vw" />
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-[var(--theme-secondary)]/80 via-transparent to-transparent" />
-                <div className="absolute top-4 right-4 bg-[var(--theme-primary)]/95 px-3 py-1.5 rounded-full">
-                  <div className="flex gap-0.5">
-                    {[...Array(5)].map((_, j) => (
-                      <Star key={j} className="h-2.5 w-2.5 fill-[var(--theme-secondary)] text-[var(--theme-secondary)]" />
-                    ))}
-                  </div>
-                </div>
-                <div className="absolute bottom-4 left-4 right-4">
-                  <div className="bg-white/95 backdrop-blur-sm theme-card p-4">
-                    <div className="flex justify-between items-baseline">
-                      <span className="text-xs font-bold uppercase text-[var(--theme-text)]/60">À partir de</span>
-                      <span className="font-heading text-2xl font-bold text-[var(--theme-primary)]">${room.price}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="flex flex-1 flex-col p-6">
-                <h3 className="font-heading text-xl text-[var(--theme-text)] mb-2 group-hover:text-[var(--theme-primary)] transition">{room.name}</h3>
-                <p className="text-sm text-[var(--theme-text)]/70 mb-4">{room.description}</p>
-                <div className="mt-auto space-y-2 mb-6">
-                  {room.amenities.map((a) => (
-                    <div key={a} className="flex items-center gap-2">
-                      <div className="h-1.5 w-1.5 rounded-full bg-[var(--theme-primary)]" />
-                      <span className="text-xs font-medium text-[var(--theme-text)]/70 uppercase">{a}</span>
-                    </div>
-                  ))}
-                </div>
+            <Reveal key={room.id} delay={i * 0.08}>
+              <article
+                className={`group grid gap-8 border-b hairline py-10 md:grid-cols-12 md:items-center md:gap-12 md:py-14 ${
+                  i % 2 === 1 ? "md:[&>*:first-child]:order-2" : ""
+                }`}
+              >
+                {/* Image */}
                 <Link
                   href="/reservation"
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--theme-secondary)] px-8 py-3 text-xs font-bold uppercase tracking-widest text-[var(--theme-bg)] hover:opacity-90 transition"
+                  className="relative block aspect-[4/3] overflow-hidden rounded-2xl md:col-span-6"
                 >
-                  Réserver <ArrowRight className="h-4 w-4" />
+                  {room.image && (
+                    <Image
+                      src={room.image}
+                      alt={room.name}
+                      fill
+                      className="object-cover transition-transform duration-[1.4s] ease-out group-hover:scale-[1.05]"
+                      sizes="(max-width: 768px) 100vw, 50vw"
+                    />
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
                 </Link>
-              </div>
-            </motion.article>
+
+                {/* Infos */}
+                <div className="md:col-span-6">
+                  <div className="flex items-baseline justify-between gap-4">
+                    <span className="font-serif text-sm italic text-[var(--theme-primary)]">
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.3em] text-[var(--theme-text)]/40">
+                      {room.type}
+                    </span>
+                  </div>
+                  <h3 className="display-serif mt-3 text-4xl font-light text-[var(--theme-text)] transition-colors duration-300 group-hover:text-[var(--theme-primary)] sm:text-5xl">
+                    {room.name}
+                  </h3>
+                  <p className="mt-4 max-w-md text-sm leading-relaxed text-[var(--theme-text)]/60 sm:text-base">
+                    {room.description}
+                  </p>
+
+                  {room.amenities.length > 0 && (
+                    <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
+                      {room.amenities.slice(0, 5).map((a) => (
+                        <li key={a} className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.15em] text-[var(--theme-text)]/50">
+                          <span className="h-1 w-1 rounded-full bg-[var(--gold)]" />
+                          {a}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                      <span className="block text-[10px] font-semibold uppercase tracking-[0.25em] text-[var(--theme-text)]/40">
+                        À partir de
+                      </span>
+                      <span className="display-serif text-3xl text-[var(--theme-text)]">
+                        ${room.price}
+                        <span className="ml-1 text-sm italic text-[var(--theme-text)]/50">/ nuit</span>
+                      </span>
+                    </div>
+                    <Link href="/reservation" className="btn btn-ghost !px-6 !py-3">
+                      Réserver <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  </div>
+                </div>
+              </article>
+            </Reveal>
           ))}
         </div>
       </div>

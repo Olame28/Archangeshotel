@@ -1,46 +1,56 @@
 "use client";
 
-import { Sailboat } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
+import { ArrowRight } from "lucide-react";
+import { Reveal } from "@/components/Reveal";
 import { useSiteData } from "@/context/SiteContext";
 
+const EASE = [0.22, 1, 0.36, 1] as const;
+
 export function LakeKivu() {
-  const { images, get, theme } = useSiteData();
+  const { images, get } = useSiteData();
   const lakeImg = images.find((i) => i.category === "lake")?.url || "/images/lake-kivu.jpg";
-  const isSplit = theme.layoutVariant === "editorial" || theme.heroStyle === "split";
 
   return (
-    <section id="lac-kivu" className="relative bg-[var(--theme-secondary)] section-pad overflow-hidden scroll-mt-24">
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className={`grid items-center gap-16 ${isSplit ? "lg:grid-cols-1 max-w-3xl mx-auto text-center" : "lg:grid-cols-2 lg:gap-24"}`}>
-          <motion.div initial={{ opacity: 0, x: -40 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }}>
-            <span className="font-body text-sm font-bold uppercase tracking-[0.4em] text-[var(--theme-primary)]">Évasion Naturelle</span>
-            <h2 className="mt-6 font-heading text-4xl text-[var(--theme-bg)] sm:text-5xl leading-tight">
-              {get("lake.title", "La Magie du Lac Kivu")}
-            </h2>
-            <div className="mt-8 h-1 w-20 bg-[var(--theme-primary)]/60" />
-            <p className="mt-8 text-lg text-[var(--theme-bg)]/70 leading-relaxed">{get("lake.desc", "")}</p>
-            <p className="mt-6 text-base italic text-[var(--theme-bg)]/60 border-l-2 border-[var(--theme-primary)]/30 pl-6">
-              {get("lake.quote", "")}
-            </p>
-            <div className="mt-10">
-              <Link href="/reservation" className="inline-flex items-center gap-3 theme-card bg-[var(--theme-primary)] px-10 py-4 font-bold text-[var(--theme-secondary)] hover:scale-105 transition">
-                <Sailboat className="h-5 w-5" />
-                Réserver une excursion
-              </Link>
-            </div>
-          </motion.div>
+    <section id="lac-kivu" className="relative flex min-h-[85vh] scroll-mt-20 items-center overflow-hidden">
+      {/* Image de fond avec léger zoom au scroll */}
+      <motion.div
+        initial={{ scale: 1.12 }}
+        whileInView={{ scale: 1 }}
+        viewport={{ once: true }}
+        transition={{ duration: 2, ease: EASE }}
+        className="absolute inset-0"
+      >
+        <Image src={lakeImg} alt="Le lac Kivu" fill className="object-cover" sizes="100vw" />
+      </motion.div>
+      <div className="absolute inset-0 bg-gradient-to-b from-[var(--theme-secondary)]/70 via-[var(--theme-secondary)]/45 to-[var(--theme-secondary)]/80" />
 
-          {!isSplit && (
-            <motion.div initial={{ opacity: 0, scale: 0.95 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} className="relative">
-              <div className="relative aspect-[4/5] theme-card overflow-hidden shadow-2xl">
-                <Image src={lakeImg} alt="Lac Kivu" fill className="object-cover hover:scale-105 transition duration-700" sizes="50vw" />
-              </div>
-            </motion.div>
-          )}
-        </div>
+      <div className="relative z-10 mx-auto w-full max-w-5xl px-6 py-28 text-center sm:px-10">
+        <Reveal>
+          <span className="eyebrow eyebrow--center text-[var(--gold-light)]">Évasion Naturelle</span>
+        </Reveal>
+        <Reveal delay={0.15}>
+          <h2 className="display-serif mt-6 text-[clamp(2.6rem,7vw,5.5rem)] font-light leading-[1.05] text-white">
+            {get("lake.title", "Le Lac Kivu")}
+          </h2>
+        </Reveal>
+        <Reveal delay={0.3}>
+          <p className="mx-auto mt-8 max-w-2xl text-sm leading-relaxed text-white/70 sm:text-base">
+            {get("lake.desc", "")}
+          </p>
+        </Reveal>
+        <Reveal delay={0.45}>
+          <p className="mx-auto mt-10 max-w-xl font-serif text-2xl font-light italic leading-relaxed text-[var(--gold-light)] sm:text-3xl">
+            {get("lake.quote", "")}
+          </p>
+        </Reveal>
+        <Reveal delay={0.6}>
+          <Link href="/reservation" className="btn btn-light mt-12">
+            Réserver une excursion <ArrowRight className="h-4 w-4" />
+          </Link>
+        </Reveal>
       </div>
     </section>
   );

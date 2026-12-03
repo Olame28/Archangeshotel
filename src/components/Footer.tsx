@@ -5,197 +5,152 @@ import Link from "next/link";
 import Image from "next/image";
 import { site, logoPath } from "@/lib/site";
 import { useLanguage } from "@/context/LanguageContext";
+import { useSiteData } from "@/context/SiteContext";
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
   const { t } = useLanguage();
+  const { get } = useSiteData();
+
+  const navLinks = [
+    { href: "/", label: t("nav.home") },
+    { href: "/reservation", label: t("nav.reservation") },
+    { href: "/#chambres", label: t("nav.rooms") },
+    { href: "/#restaurant", label: t("nav.restaurant") },
+    { href: "/#salles", label: t("nav.halls") },
+    { href: "/#evenements", label: t("nav.events") },
+    { href: "/#galerie", label: t("nav.gallery") },
+    { href: "/#lac-kivu", label: t("nav.lake") },
+    { href: "/#services", label: t("nav.services") },
+  ];
 
   return (
-    <footer id="contact" className="relative border-t border-gold/10 bg-navy overflow-hidden scroll-mt-24">
-      {/* Background Accent */}
-      <div className="absolute bottom-0 right-0 w-full h-full opacity-5 pointer-events-none">
-        <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-gold rounded-full blur-[100px]" />
-      </div>
-
-      <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-5 lg:px-8">
-        <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr_1fr_1.5fr]">
-          {/* Brand Section */}
-          <div className="flex flex-col">
-            <Link href="/" className="flex items-center gap-4 group mb-8">
-              <div className="relative h-14 w-14 overflow-hidden rounded-xl shadow-lg border border-gold/20">
-                <Image
-                  src={logoPath}
-                  alt={`${site.name} — logo`}
-                  fill
-                  className="object-contain p-1"
-                />
+    <footer id="contact" className="relative scroll-mt-20 overflow-hidden bg-[var(--theme-secondary)] text-white">
+      <div className="mx-auto max-w-7xl px-5 pb-10 pt-20 sm:px-8 sm:pt-28">
+        <div className="grid gap-14 lg:grid-cols-[1.4fr_1fr_1.4fr]">
+          {/* Marque */}
+          <div>
+            <Link href="/" className="flex items-center gap-4">
+              <div className="relative h-14 w-14 overflow-hidden rounded-full border border-[var(--gold)]/40">
+                <Image src={logoPath} alt={`${site.name} — logo`} fill className="object-contain p-1" />
               </div>
               <div className="leading-tight">
-                <span className="font-serif text-2xl font-bold tracking-tight text-cream group-hover:text-gold transition-colors">{site.shortName}</span>
-                <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-gold/80">{site.tagline}</p>
+                <span className="display-serif block text-3xl font-light">{site.shortName}</span>
+                <span className="block text-[9px] font-semibold uppercase tracking-[0.35em] text-[var(--gold-light)]">
+                  {site.tagline}
+                </span>
               </div>
             </Link>
-            <p className="font-sans text-base leading-relaxed text-cream/60 mb-8 max-w-sm">
-              Une oasis de luxe au bord du lac Kivu. Archanges Hôtel redéfinit l&apos;hospitalité avec ses chambres d&apos;exception, le Restaurant Maman Rica et ses espaces de réception prestigieux.
+            <p className="mt-6 max-w-sm text-sm leading-relaxed text-white/55">
+              {get("footer.desc", "Archanges Hôtel — votre destination de luxe au bord du lac Kivu, Minova, Sud-Kivu.")}
             </p>
-            <div className="flex gap-4 mt-auto">
-              <Link
-                href={site.social.facebook}
-                className="group flex h-12 w-12 items-center justify-center rounded-full border border-cream/10 bg-white/5 transition-all hover:border-gold/50 hover:bg-gold hover:text-navy"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Share2 className="h-5 w-5" />
-              </Link>
-              <Link
-                href={site.social.instagram}
-                className="group flex h-12 w-12 items-center justify-center rounded-full border border-cream/10 bg-white/5 transition-all hover:border-gold/50 hover:bg-gold hover:text-navy"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Camera className="h-5 w-5" />
-              </Link>
-              <Link
-                href={site.social.whatsapp}
-                className="group flex h-12 w-12 items-center justify-center rounded-full border border-cream/10 bg-white/5 transition-all hover:border-gold/50 hover:bg-gold hover:text-navy"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <MessageCircle className="h-5 w-5" />
-              </Link>
+            <div className="mt-8 flex gap-3">
+              {[
+                { href: site.social.facebook, icon: Share2, label: "Facebook" },
+                { href: site.social.instagram, icon: Camera, label: "Instagram" },
+                { href: site.social.whatsapp, icon: MessageCircle, label: "WhatsApp" },
+              ].map((s) => (
+                <a
+                  key={s.label}
+                  href={s.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={s.label}
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 text-white/70 transition-all duration-300 hover:border-[var(--gold)] hover:bg-[var(--gold)] hover:text-[var(--theme-secondary)]"
+                >
+                  <s.icon className="h-4 w-4" />
+                </a>
+              ))}
             </div>
           </div>
 
-          {/* Quick Links */}
-          <div>
-            <h3 className="font-serif text-xl text-gold mb-8">Navigation</h3>
-            <ul className="space-y-4 font-sans text-base text-cream/70">
-              <li>
-                <Link href="/" className="hover:text-gold transition-colors">
-                  Accueil
-                </Link>
-              </li>
-              <li>
-                <Link href="/reservation" className="hover:text-gold transition-colors">
-                  {t("nav.reservation")}
-                </Link>
-              </li>
-              <li>
-                <Link href="/#chambres" className="hover:text-gold transition-colors">
-                  Chambres & Suites
-                </Link>
-              </li>
-              <li>
-                <Link href="/#restaurant" className="hover:text-gold transition-colors">
-                  Restaurant Maman Rica
-                </Link>
-              </li>
-              <li>
-                <Link href="/#salles" className="hover:text-gold transition-colors">
-                  Salles de Réception
-                </Link>
-              </li>
-              <li>
-                <Link href="/#evenements" className="hover:text-gold transition-colors">
-                  Événements
-                </Link>
-              </li>
-              <li>
-                <Link href="/#galerie" className="hover:text-gold transition-colors">
-                  Galerie
-                </Link>
-              </li>
-              <li>
-                <Link href="/#prises-de-vues" className="hover:text-gold transition-colors">
-                  Prises de Vues
-                </Link>
-              </li>
-              <li>
-                <Link href="/#lac-kivu" className="hover:text-gold transition-colors">
-                  Lac Kivu
-                </Link>
-              </li>
-              <li>
-                <Link href="/#services" className="hover:text-gold transition-colors">
-                  Services
-                </Link>
-              </li>
-              <li>
-                <Link href="/#contact" className="hover:text-gold transition-colors">
-                  Contact
-                </Link>
-              </li>
+          {/* Navigation */}
+          <nav aria-label="Footer">
+            <h3 className="eyebrow text-[var(--gold-light)]">Navigation</h3>
+            <ul className="mt-7 grid grid-cols-2 gap-x-6 gap-y-3">
+              {navLinks.map((l) => (
+                <li key={l.href + l.label}>
+                  <Link
+                    href={l.href}
+                    className="link-underline text-sm text-white/65 transition-colors hover:text-white"
+                  >
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
-          </div>
+          </nav>
 
-          {/* Contact Section */}
+          {/* Contact */}
           <div>
-            <h3 className="font-serif text-xl text-gold mb-8">Coordonnées</h3>
-            <ul className="space-y-6 font-sans text-base text-cream/70">
-              <li className="flex gap-4 items-start">
-                <MapPin className="h-5 w-5 shrink-0 text-gold" />
+            <h3 className="eyebrow text-[var(--gold-light)]">Contact</h3>
+            <ul className="mt-7 space-y-4 text-sm text-white/65">
+              <li className="flex items-start gap-3">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--gold)]" />
                 <span>{site.address}</span>
               </li>
               {site.phones.map((p, i) => (
-                <li key={p} className="flex gap-4 items-center">
-                  <Phone className="h-5 w-5 shrink-0 text-gold" />
-                  <a href={`tel:${site.phonesRaw[i]}`} className="hover:text-gold transition-colors">
+                <li key={p} className="flex items-center gap-3">
+                  <Phone className="h-4 w-4 shrink-0 text-[var(--gold)]" />
+                  <a href={`tel:${site.phonesRaw[i]}`} className="transition-colors hover:text-white">
                     {p}
                   </a>
                 </li>
               ))}
-              <li className="flex gap-4 items-center">
-                <Globe className="h-5 w-5 shrink-0 text-gold" />
+              <li className="flex items-center gap-3">
+                <Globe className="h-4 w-4 shrink-0 text-[var(--gold)]" />
                 <a
                   href={site.url}
-                  className="hover:text-gold transition-colors"
                   target="_blank"
                   rel="noopener noreferrer"
+                  className="transition-colors hover:text-white"
                 >
                   archangeshotel.com
                 </a>
               </li>
             </ul>
-          </div>
 
-          {/* Business Emails Section */}
-          <div>
-            <h3 className="font-serif text-xl text-gold mb-8">E-mails Professionnels</h3>
-            <ul className="space-y-5">
+            <div className="mt-7 space-y-3 border-t border-white/10 pt-6">
               {site.suggestedEmails.map((row) => (
-                <li key={row.address} className="group">
-                  <div className="flex flex-col">
-                    <span className="font-sans text-xs font-bold uppercase tracking-widest text-cream/40 group-hover:text-gold/50 transition-colors mb-1">
+                <a
+                  key={row.address}
+                  href={`mailto:${row.address}`}
+                  className="group flex items-center gap-3 text-sm text-white/55 transition-colors hover:text-[var(--gold-light)]"
+                >
+                  <Mail className="h-3.5 w-3.5 text-[var(--gold)]/70" />
+                  <span>
+                    <span className="mr-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-white/35 group-hover:text-[var(--gold)]/70">
                       {row.role}
                     </span>
-                    <a 
-                      href={`mailto:${row.address}`} 
-                      className="flex items-center gap-2 font-sans text-base text-cream/80 hover:text-gold transition-colors"
-                    >
-                      <Mail className="h-4 w-4 text-gold" />
-                      {row.address}
-                    </a>
-                  </div>
-                </li>
+                    {row.address}
+                  </span>
+                </a>
               ))}
-            </ul>
+            </div>
           </div>
         </div>
 
-        {/* Bottom Bar */}
-        <div className="mt-20 pt-10 border-t border-cream/10 flex flex-col md:flex-row justify-between items-center gap-6">
-          <p className="font-sans text-sm text-cream/40">
+        {/* Grand wordmark */}
+        <div className="pointer-events-none mt-16 select-none overflow-hidden sm:mt-24">
+          <p className="display-serif whitespace-nowrap text-center text-[clamp(3rem,11vw,10rem)] font-light leading-none tracking-tight text-white/[0.07]">
+            Archanges
+          </p>
+        </div>
+
+        {/* Barre basse */}
+        <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-8 text-[11px] uppercase tracking-[0.2em] text-white/35 sm:flex-row">
+          <p>
             © {currentYear} {site.name}. {t("footer.rights")}
           </p>
-          <div className="flex items-center gap-2 font-sans text-sm text-cream/40">
-            <span>{t("footer.dev")}</span>
-            <Link 
-              href="https://wa.me/243980161910" 
-              className="text-gold/60 hover:text-gold transition-colors font-bold"
+          <p>
+            {t("footer.dev")}{" "}
+            <a
+              href="https://wa.me/243980161910"
+              className="font-semibold text-[var(--gold)]/80 transition-colors hover:text-[var(--gold-light)]"
             >
               @dieumedev.28
-            </Link>
-          </div>
+            </a>
+          </p>
         </div>
       </div>
     </footer>

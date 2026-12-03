@@ -10,350 +10,287 @@ import { HallGallery } from "@/components/HallGallery";
 import { useLanguage } from "@/context/LanguageContext";
 import { useSiteData } from "@/context/SiteContext";
 
+const EASE = [0.22, 1, 0.36, 1] as const;
+
 export function Establishment() {
   const { t } = useLanguage();
-  const { restaurantImages, menuItems, halls } = useSiteData();
-  const restaurantImg = restaurantImages[0] || "/images/restaurant/restaurant-1.jpg";
+  const { restaurantImages, menuItems, halls, get } = useSiteData();
+  const restaurantImg = restaurantImages[0] || "/images/gallery/gallery-1.jpg";
   const photoSpaceImg = restaurantImages[4] || restaurantImages[0] || restaurantImg;
   const RESTAURANT_MENU = menuItems;
   const RECEPTION_HALLS = halls;
   const [showMenu, setShowMenu] = useState(false);
 
+  const restaurantFeatures = get("restaurant.features", "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const fallbackFeatures = [
+    "Poissons frais du lac",
+    "Petit-déjeuner complet",
+    "Service attentionné",
+    "Cadre calme",
+    "Menu varié",
+    "Produits du terroir",
+  ];
+  const features = restaurantFeatures.length > 0 ? restaurantFeatures : fallbackFeatures;
+
   return (
-    <div className="bg-cream">
-      {/* Restaurant Maman Rica */}
-      <section id="restaurant" className="relative overflow-hidden py-20 sm:py-28 scroll-mt-24">
-        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <Reveal>
-            <div className="mb-12 text-center">
-              <span className="font-sans text-[10px] font-bold uppercase tracking-[0.4em] text-gold">
-                {t("restaurant.subtitle")}
-              </span>
-              <h2 className="mt-4 font-serif text-3xl text-navy sm:text-4xl md:text-5xl">
-                {t("restaurant.title")}
-              </h2>
-              <div className="mx-auto mt-4 h-0.5 w-16 bg-gold/40" />
-            </div>
-          </Reveal>
-
-          <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.98 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              viewport={{ once: true }}
-              className="relative aspect-square overflow-hidden rounded-2xl shadow-xl"
-            >
-              <Image
-                src={restaurantImg}
-                alt="Archanges Hôtel Minova - Restaurant Maman Rica, gastronomie au lac Kivu Sud-Kivu"
-                fill
-                className="object-cover"
-                sizes="(max-width: 1024px) 100vw, 50vw"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-navy/60 via-transparent to-transparent" />
-              <div className="absolute bottom-6 left-6">
-                <div className="flex items-center gap-1 text-gold mb-1">
-                  {[...Array(5)].map((_, i) => <Star key={i} className="h-3 w-3 fill-current" />)}
+    <div>
+      {/* ── Restaurant Maman Rica ── */}
+      <section id="restaurant" className="relative scroll-mt-20 overflow-hidden bg-[var(--theme-bg)] py-24 sm:py-32">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+          <div className="grid items-center gap-14 lg:grid-cols-2 lg:gap-20">
+            <Reveal>
+              <div className="relative">
+                <div className="relative aspect-[4/5] overflow-hidden rounded-3xl">
+                  <Image
+                    src={restaurantImg}
+                    alt="Archanges Hôtel Minova - Restaurant Maman Rica, gastronomie au lac Kivu Sud-Kivu"
+                    fill
+                    className="object-cover"
+                    sizes="(max-width: 1024px) 100vw, 50vw"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
                 </div>
-                <p className="font-serif text-xl text-white">{t("restaurant.review_title")}</p>
+                {/* Carte avis flottante */}
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: 0.4, duration: 0.8, ease: EASE }}
+                  className="glass-dark absolute -bottom-8 left-6 right-6 rounded-2xl p-5 sm:left-8 sm:right-auto sm:min-w-[260px]"
+                >
+                  <div className="flex items-center gap-1 text-[var(--gold-light)]">
+                    {[...Array(5)].map((_, i) => <Star key={i} className="h-3.5 w-3.5 fill-current" />)}
+                  </div>
+                  <p className="mt-2 font-serif text-lg italic text-white">{t("restaurant.review_title")}</p>
+                </motion.div>
               </div>
-            </motion.div>
+            </Reveal>
 
-            <motion.div
-              initial={{ opacity: 0, x: 20 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-            >
-              <div className="flex items-center gap-3 text-gold mb-6">
-                <UtensilsCrossed className="h-8 w-8" strokeWidth={1} />
-                <span className="font-serif text-2xl">{t("restaurant.tagline")}</span>
-              </div>
-              <p className="font-sans text-lg leading-relaxed text-navy/80 italic border-l-4 border-gold pl-5 mb-6">
-                &quot;{t("restaurant.quote")}&quot;
+            <Reveal delay={0.15}>
+              <span className="eyebrow text-[var(--theme-primary)]">{t("restaurant.subtitle")}</span>
+              <h2 className="display-serif mt-5 text-[clamp(2.5rem,5vw,4rem)] font-light leading-[1.05] text-[var(--theme-text)]">
+                {get("restaurant.title", t("restaurant.title"))}
+              </h2>
+              <p className="mt-3 font-serif text-xl italic text-[var(--theme-primary)]">
+                {t("restaurant.tagline")}
               </p>
-              <p className="font-sans text-base leading-relaxed text-navy/70 mb-8">
+              <blockquote className="mt-8 border-l-2 border-[var(--gold)] pl-6 font-serif text-xl italic leading-relaxed text-[var(--theme-text)]/80">
+                &quot;{t("restaurant.quote")}&quot;
+              </blockquote>
+              <p className="mt-6 text-sm leading-relaxed text-[var(--theme-text)]/60 sm:text-base">
                 {t("restaurant.desc")}
               </p>
-              
-              <div className="grid gap-3 sm:grid-cols-2 mb-8">
-                {[
-                  "Poissons frais du lac",
-                  "Petit-déjeuner complet",
-                  "Service attentionné",
-                  "Cadre calme",
-                  "Menu varié",
-                  "Produits du terroir"
-                ].map((feature) => (
-                  <div key={feature} className="flex items-center gap-2">
-                    <Check className="h-4 w-4 text-gold" strokeWidth={3} />
-                    <span className="font-sans text-sm text-navy/80">{feature}</span>
-                  </div>
-                ))}
-              </div>
 
-              <Link
-                href="/reservation"
-                className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-navy px-8 font-sans text-sm font-bold tracking-widest text-cream transition hover:bg-navy-light active:scale-95 shadow-lg"
-              >
-                {t("restaurant.book")} <ArrowRight className="h-4 w-4" />
-              </Link>
-            </motion.div>
+              <ul className="mt-8 grid gap-x-8 gap-y-3 sm:grid-cols-2">
+                {features.map((feature) => (
+                  <li key={feature} className="flex items-center gap-3 text-sm text-[var(--theme-text)]/75">
+                    <Check className="h-4 w-4 shrink-0 text-[var(--gold)]" strokeWidth={2.5} />
+                    {feature}
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-10 flex flex-wrap items-center gap-4">
+                <Link href="/reservation" className="btn btn-solid">
+                  {t("restaurant.book")} <ArrowRight className="h-4 w-4" />
+                </Link>
+                <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--theme-text)]/45">
+                  <UtensilsCrossed className="h-4 w-4" /> Maman Rica
+                </span>
+              </div>
+            </Reveal>
           </div>
         </div>
       </section>
 
-      {/* Menu Africain */}
-      <section className="relative bg-gradient-to-br from-cream via-cream-dark to-cream py-20 sm:py-28 overflow-hidden">
-        <div className="absolute inset-0 opacity-5">
-          <div className="absolute top-20 left-20 w-96 h-96 bg-gold rounded-full blur-3xl" />
-          <div className="absolute bottom-20 right-20 w-96 h-96 bg-navy rounded-full blur-3xl" />
-        </div>
-        
-        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      {/* ── Menu Africain ── */}
+      <section className="relative scroll-mt-20 overflow-hidden bg-[var(--theme-secondary)] py-24 sm:py-32">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <Reveal>
-            <div className="mb-16 text-center">
-              <span className="font-sans text-[10px] font-bold uppercase tracking-[0.4em] text-gold">
-                Saveurs Authentiques
+            <div className="mb-14 text-center">
+              <span className="eyebrow eyebrow--center text-[var(--gold-light)]">
+                {get("menu.subtitle", "Saveurs authentiques du lac Kivu")}
               </span>
-              <h2 className="mt-4 font-serif text-3xl text-navy sm:text-4xl md:text-5xl">
-                Notre Menu Africain
+              <h2 className="display-serif mt-5 text-[clamp(2.5rem,6vw,4.5rem)] font-light text-white">
+                {get("menu.title", "Notre Menu Africain")}
               </h2>
-              <p className="mx-auto mt-4 max-w-2xl font-sans text-base text-navy/70">
+              <p className="mx-auto mt-6 max-w-2xl text-sm leading-relaxed text-white/55 sm:text-base">
                 Découvrez nos spécialités culinaires authentiques du cœur de l&apos;Afrique
               </p>
-              <div className="mx-auto mt-4 h-0.5 w-16 bg-gold/40" />
             </div>
           </Reveal>
 
-          {/* Menu Button */}
-          <div className="text-center">
-            <motion.button
-              onClick={() => setShowMenu(!showMenu)}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="relative inline-flex items-center gap-3 sm:gap-4 px-8 sm:px-12 py-5 sm:py-6 rounded-full bg-gradient-to-r from-navy via-navy-light to-navy shadow-2xl hover:shadow-3xl hover:shadow-gold/30 transition-all duration-500 group"
-            >
-              <div className="absolute inset-0 rounded-full bg-gradient-to-r from-gold/20 via-transparent to-gold/20 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-              <Sparkles className="h-5 w-5 sm:h-6 sm:w-6 text-gold animate-pulse" />
-              <span className="relative font-sans text-base sm:text-lg font-bold uppercase tracking-widest text-cream">
-                {showMenu ? "Masquer le Menu" : "Voir notre Menu"}
-              </span>
-              <motion.div
-                animate={{ rotate: showMenu ? 180 : 0 }}
-                transition={{ duration: 0.3 }}
+          <Reveal delay={0.1}>
+            <div className="flex justify-center">
+              <button
+                onClick={() => setShowMenu(!showMenu)}
+                className="btn btn-ghost !border-[var(--gold)]/50 !text-[var(--gold-light)] hover:!bg-[var(--gold)] hover:!text-[var(--theme-secondary)]"
               >
-                <ChevronDown className="h-5 w-5 sm:h-6 sm:w-6 text-gold" />
-              </motion.div>
-            </motion.button>
-          </div>
+                <Sparkles className="h-4 w-4" />
+                {showMenu ? "Masquer le menu" : "Découvrir le menu"}
+                <motion.span animate={{ rotate: showMenu ? 180 : 0 }} transition={{ duration: 0.3 }}>
+                  <ChevronDown className="h-4 w-4" />
+                </motion.span>
+              </button>
+            </div>
+          </Reveal>
 
-          {/* Menu Grid */}
           <AnimatePresence>
             {showMenu && (
               <motion.div
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
                 exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.5, ease: "easeInOut" }}
+                transition={{ duration: 0.6, ease: EASE }}
                 className="overflow-hidden"
               >
-                <div className="grid gap-6 sm:gap-8 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 pt-6 sm:pt-8">
+                <div className="grid gap-px overflow-hidden rounded-3xl border border-white/10 bg-white/10 pt-10 sm:grid-cols-2 lg:grid-cols-4">
                   {RESTAURANT_MENU.map((dish, idx) => (
-                    <motion.div
+                    <motion.article
                       key={dish.id}
-                      initial={{ opacity: 0, y: 30, scale: 0.9 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      viewport={{ once: true }}
-                      transition={{ delay: idx * 0.1, type: "spring", stiffness: 100 }}
-                      whileHover={{ y: -8, scale: 1.02 }}
-                      className="group relative h-80 sm:h-96 rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl cursor-pointer bg-white"
+                      initial={{ opacity: 0, y: 24 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: idx * 0.06, duration: 0.6, ease: EASE }}
+                      className="group relative flex flex-col bg-[var(--theme-secondary)] p-6 transition-colors duration-500 hover:bg-[#141b28]"
                     >
-                      <div className="relative h-36 sm:h-48 overflow-hidden">
-                        {dish.image ? (
-                          <>
-                            <Image
-                              src={dish.image}
-                              alt={dish.name}
-                              fill
-                              className="object-cover transition duration-700 group-hover:scale-110"
-                              sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-navy/80 via-transparent to-transparent" />
-                          </>
-                        ) : (
-                          <div className="absolute inset-0 bg-navy/10" />
-                        )}
-                        <div className="absolute top-3 sm:top-4 right-3 sm:right-4 bg-gold/95 backdrop-blur-sm px-3 sm:px-4 py-1.5 sm:py-2 rounded-full shadow-lg">
-                          <span className="font-sans text-[10px] sm:text-xs font-bold uppercase tracking-widest text-navy">
-                            {dish.category}
-                          </span>
-                        </div>
+                      <div className="mb-5 flex items-start justify-between">
+                        <span className="font-serif text-4xl font-light italic text-[var(--gold)]/70 transition-colors group-hover:text-[var(--gold-light)]">
+                          {String(idx + 1).padStart(2, "0")}
+                        </span>
+                        <span className="rounded-full border border-white/15 px-3 py-1 text-[9px] font-semibold uppercase tracking-[0.2em] text-white/50">
+                          {dish.category}
+                        </span>
                       </div>
-
-                      <div className="p-4 sm:p-6">
-                        <h3 className="font-serif text-lg sm:text-xl text-navy mb-2 sm:mb-3 group-hover:text-gold transition-colors">
-                          {dish.name}
-                        </h3>
-                        <p className="font-sans text-xs sm:text-sm leading-relaxed text-navy/70 mb-3 sm:mb-4 line-clamp-2">
-                          {dish.description}
-                        </p>
-                        
-                        <div className="flex items-center justify-between pt-3 sm:pt-4 border-t border-navy/10">
-                          <div className="flex items-baseline gap-1">
-                            <span className="font-serif text-2xl sm:text-3xl font-bold text-gold">${dish.price}</span>
-                          </div>
-                          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-navy/5 flex items-center justify-center group-hover:bg-gold group-hover:text-navy transition-all">
-                            <ArrowRight className="h-4 w-4 sm:h-5 sm:w-5 text-navy/60 group-hover:text-navy" />
-                          </div>
-                        </div>
+                      <h3 className="font-serif text-xl font-medium text-white">{dish.name}</h3>
+                      <p className="mt-2 flex-1 text-xs leading-relaxed text-white/55">{dish.description}</p>
+                      <div className="mt-5 flex items-baseline justify-between border-t border-white/10 pt-4">
+                        <span className="display-serif text-2xl text-[var(--gold-light)]">${dish.price}</span>
+                        <ArrowRight className="h-4 w-4 text-white/30 transition-all duration-300 group-hover:translate-x-1 group-hover:text-[var(--gold)]" />
                       </div>
-
-                      <div className="absolute inset-0 bg-gradient-to-t from-gold/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                    </motion.div>
+                    </motion.article>
                   ))}
                 </div>
               </motion.div>
             )}
           </AnimatePresence>
 
-          <div className="mt-16 text-center">
-            <Link
-              href="/reservation"
-              className="inline-flex min-h-[56px] items-center justify-center gap-3 rounded-full bg-gradient-to-r from-navy to-navy-light px-12 font-sans text-sm font-bold uppercase tracking-widest text-cream transition-all hover:scale-105 hover:shadow-2xl hover:shadow-gold/20 active:scale-95"
-            >
-              Réserver une Table <ArrowRight className="h-5 w-5" />
-            </Link>
-          </div>
+          <Reveal delay={0.15}>
+            <div className="mt-14 text-center">
+              <Link href="/reservation" className="btn btn-light">
+                Réserver une table <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          </Reveal>
         </div>
       </section>
 
-      {/* Salles de Réception */}
-      <section id="salles" className="relative overflow-hidden bg-navy py-20 sm:py-28 scroll-mt-24">
-        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      {/* ── Salles de Réception ── */}
+      <section id="salles" className="relative scroll-mt-20 overflow-hidden bg-[var(--theme-bg)] py-24 sm:py-32">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <Reveal>
-            <div className="mb-16 text-center">
-              <span className="font-sans text-[10px] font-bold uppercase tracking-[0.4em] text-gold/80">
-                {t("halls.subtitle")}
-              </span>
-              <h2 className="mt-4 font-serif text-3xl text-white sm:text-4xl md:text-5xl">
+            <div className="mb-16 max-w-2xl">
+              <span className="eyebrow text-[var(--theme-primary)]">{t("halls.subtitle")}</span>
+              <h2 className="display-serif mt-5 text-[clamp(2.5rem,6vw,4.5rem)] font-light leading-[1.02] text-[var(--theme-text)]">
                 {t("halls.title")}
               </h2>
-              <p className="mx-auto mt-6 max-w-2xl font-sans text-base text-white/70">
+              <p className="mt-6 text-sm leading-relaxed text-[var(--theme-text)]/60 sm:text-base">
                 {t("halls.desc")}
               </p>
             </div>
           </Reveal>
 
-          <div className="grid gap-8 sm:gap-12 grid-cols-1 lg:grid-cols-2">
+          <div className="space-y-20">
             {RECEPTION_HALLS.map((hall, idx) => (
-              <motion.article
-                key={hall.id}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: idx * 0.1, type: "spring", stiffness: 100 }}
-                className="group relative flex flex-col overflow-hidden rounded-2xl sm:rounded-3xl bg-white/5 border border-white/10 transition-all hover:border-gold/30"
-              >
-                <div className="p-6 sm:p-8">
-                  <div className="flex items-center gap-2 text-gold mb-3">
-                    <PartyPopper className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={1.5} />
-                    <span className="font-sans text-[10px] sm:text-xs font-bold uppercase tracking-widest text-gold/80">
-                      Capacité : {hall.capacity} personnes
-                    </span>
-                  </div>
-                  <h3 className="font-serif text-2xl sm:text-3xl text-white mb-3 sm:mb-4">{hall.name}</h3>
-                  <p className="font-sans text-sm sm:text-base leading-relaxed text-white/70 mb-4 sm:mb-6">
-                    {hall.description}
-                  </p>
-                  
-                  <div className="flex flex-wrap gap-2 sm:gap-3 mb-6 sm:mb-8">
-                    {hall.features.map((f) => (
-                      <span
-                        key={f}
-                        className="text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-white/40 border border-white/10 px-2 sm:px-3 py-1 rounded-full"
-                      >
-                        {f}
+              <Reveal key={hall.id} delay={0.05}>
+                <article
+                  className={`grid items-center gap-10 lg:grid-cols-2 lg:gap-16 ${
+                    idx % 2 === 1 ? "lg:[&>*:first-child]:order-2" : ""
+                  }`}
+                >
+                  <HallGallery images={hall.images} video={hall.video} name={hall.name} />
+
+                  <div>
+                    <div className="flex items-center gap-3">
+                      <PartyPopper className="h-5 w-5 text-[var(--gold)]" strokeWidth={1.5} />
+                      <span className="text-[10px] font-semibold uppercase tracking-[0.3em] text-[var(--theme-text)]/50">
+                        Capacité : {hall.capacity} personnes
                       </span>
-                    ))}
+                    </div>
+                    <h3 className="display-serif mt-4 text-4xl font-light text-[var(--theme-text)] sm:text-5xl">
+                      {hall.name}
+                    </h3>
+                    <p className="mt-4 max-w-md text-sm leading-relaxed text-[var(--theme-text)]/60 sm:text-base">
+                      {hall.description}
+                    </p>
+
+                    {hall.features.length > 0 && (
+                      <div className="mt-6 flex flex-wrap gap-2">
+                        {hall.features.map((f) => (
+                          <span
+                            key={f}
+                            className="rounded-full border hairline px-4 py-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--theme-text)]/55"
+                          >
+                            {f}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    <Link href="/reservation" className="btn btn-ghost mt-8 !px-7 !py-3.5">
+                      Réserver cette salle <Calendar className="h-4 w-4" />
+                    </Link>
                   </div>
-
-                  <HallGallery
-                    images={hall.images}
-                    video={hall.video}
-                    name={hall.name}
-                  />
-
-                  <Link
-                    href="/reservation"
-                    className="mt-4 sm:mt-6 inline-flex min-h-[48px] sm:min-h-[52px] items-center justify-center gap-3 w-full rounded-full bg-gold px-6 sm:px-8 font-sans text-[10px] sm:text-xs font-bold tracking-widest text-navy transition hover:bg-white active:scale-95"
-                  >
-                    Réserver cette salle <Calendar className="h-4 w-4" />
-                  </Link>
-                </div>
-              </motion.article>
+                </article>
+              </Reveal>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Prises de Vues */}
-      <section id="prises-de-vues" className="relative scroll-mt-24 overflow-hidden bg-white py-20 sm:py-28">
-        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid items-center gap-12 lg:grid-cols-[1fr_1.1fr]">
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              className="order-2 lg:order-1"
-            >
-              <span className="font-sans text-[10px] font-bold uppercase tracking-[0.4em] text-gold">
-                {t("photo.subtitle")}
-              </span>
-              <h2 className="mt-4 font-serif text-3xl text-navy sm:text-4xl md:text-5xl">
+      {/* ── Prises de Vues ── */}
+      <section id="prises-de-vues" className="relative scroll-mt-20 overflow-hidden bg-[var(--theme-secondary)] py-24 sm:py-32">
+        <div className="mx-auto grid max-w-7xl items-center gap-14 px-5 sm:px-8 lg:grid-cols-[1fr_1.1fr] lg:gap-20">
+          <Reveal>
+            <div>
+              <span className="eyebrow text-[var(--gold-light)]">{t("photo.subtitle")}</span>
+              <h2 className="display-serif mt-5 text-[clamp(2.5rem,5vw,4rem)] font-light leading-[1.05] text-white">
                 {t("photo.title")}
               </h2>
-              <p className="mt-8 font-sans text-base leading-relaxed text-navy/70">
+              <p className="mt-6 max-w-md text-sm leading-relaxed text-white/60 sm:text-base">
                 {t("photo.desc")}
               </p>
-              
-              <div className="mt-10 space-y-6">
-                <div className="flex items-start gap-4">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-navy text-gold shadow-md">
-                    <Camera className="h-6 w-6" />
-                  </div>
-                  <div>
-                    <h4 className="font-serif text-lg text-navy">{t("photo.light")}</h4>
-                    <p className="mt-1 font-sans text-sm text-navy/60">{t("photo.light_desc")}</p>
-                  </div>
+
+              <div className="mt-10 flex items-start gap-5">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-[var(--gold)]/40 text-[var(--gold-light)]">
+                  <Camera className="h-6 w-6" strokeWidth={1.5} />
+                </div>
+                <div>
+                  <h4 className="font-serif text-xl italic text-white">{t("photo.light")}</h4>
+                  <p className="mt-1 text-sm text-white/55">{t("photo.light_desc")}</p>
                 </div>
               </div>
 
-              <Link
-                href="/reservation"
-                className="mt-10 inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full border border-navy bg-navy px-8 font-sans text-sm font-bold tracking-widest text-cream transition hover:bg-transparent hover:text-navy active:scale-95"
-              >
+              <Link href="/reservation" className="btn btn-light mt-10">
                 {t("photo.booking")} <Camera className="h-4 w-4" />
               </Link>
-            </motion.div>
+            </div>
+          </Reveal>
 
-            <motion.div
-              initial={{ opacity: 0, scale: 0.98 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              viewport={{ once: true }}
-              className="order-1 relative"
-            >
-              <div className="relative aspect-[4/3] overflow-hidden rounded-2xl shadow-xl">
-                <Image
-                  src={photoSpaceImg}
-                  alt="Espace photo"
-                  fill
-                  className="object-cover"
-                  sizes="(max-width: 1024px) 100vw, 50vw"
-                />
-                <div className="absolute inset-0 bg-gradient-to-tr from-navy/30 via-transparent to-transparent" />
-              </div>
-            </motion.div>
-          </div>
+          <Reveal delay={0.15}>
+            <div className="relative aspect-[4/3] overflow-hidden rounded-3xl">
+              <Image
+                src={photoSpaceImg}
+                alt="Espace photo"
+                fill
+                className="object-cover"
+                sizes="(max-width: 1024px) 100vw, 50vw"
+              />
+              <div className="absolute inset-0 bg-gradient-to-tr from-black/30 via-transparent to-transparent" />
+            </div>
+          </Reveal>
         </div>
       </section>
     </div>

@@ -9,6 +9,8 @@ import { useSiteData } from "@/context/SiteContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { youtubeVideoIdFromUrl } from "@/lib/youtube";
 
+const EASE = [0.22, 1, 0.36, 1] as const;
+
 type HotelEvent = {
   id: string;
   title: string;
@@ -87,43 +89,54 @@ export function Events() {
   };
 
   return (
-    <section id="evenements" className="scroll-mt-24 overflow-hidden bg-cream py-20 sm:py-28">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <section id="evenements" className="relative scroll-mt-20 overflow-hidden bg-[var(--theme-bg)] py-24 sm:py-32">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <Reveal>
-          <div className="mb-16 text-center">
-            <span className="font-sans text-[10px] font-bold uppercase tracking-[0.4em] text-gold">
-              {t("events.kicker")}
-            </span>
-            <h2 className="mt-4 font-serif text-3xl text-navy sm:text-4xl md:text-5xl">{t("events.title")}</h2>
-            <p className="mx-auto mt-4 max-w-2xl font-sans text-base text-navy/65">{t("events.subtitle")}</p>
-            <div className="mx-auto mt-4 h-0.5 w-16 bg-gold/40" />
+          <div className="mb-16 flex flex-col gap-6 md:mb-20 md:flex-row md:items-end md:justify-between">
+            <div>
+              <span className="eyebrow text-[var(--theme-primary)]">{t("events.kicker")}</span>
+              <h2 className="display-serif mt-5 text-[clamp(2.5rem,6vw,4.5rem)] font-light leading-[1.02] text-[var(--theme-text)]">
+                {t("events.title")}
+              </h2>
+            </div>
+            <p className="max-w-sm text-sm leading-relaxed text-[var(--theme-text)]/55">
+              {t("events.subtitle")}
+            </p>
           </div>
         </Reveal>
 
         {upcomingEvents.length > 0 && (
           <div className="mb-20">
-            <div className="mb-10 flex items-center gap-3">
-              <Calendar className="h-6 w-6 text-gold" />
-              <h3 className="font-serif text-2xl uppercase tracking-wider text-navy">{t("events.upcoming")}</h3>
+            <div className="mb-10 flex items-center gap-4">
+              <Calendar className="h-5 w-5 text-[var(--gold)]" strokeWidth={1.5} />
+              <h3 className="font-serif text-2xl italic text-[var(--theme-text)]">{t("events.upcoming")}</h3>
+              <span className="h-px flex-1 bg-[var(--theme-text)]/10" />
             </div>
-            <div className="grid gap-6 sm:gap-8 grid-cols-1 sm:grid-cols-2">
+            <div className="grid gap-6 sm:grid-cols-2">
               {upcomingEvents.map((event, idx) => (
-                <motion.div
+                <motion.article
                   key={event.id}
-                  initial={{ opacity: 0, x: idx % 2 === 0 ? -20 : 20 }}
-                  whileInView={{ opacity: 1, x: 0 }}
+                  initial={{ opacity: 0, y: 30 }}
+                  whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
-                  className="flex flex-col gap-4 sm:gap-6 rounded-xl sm:rounded-2xl border border-navy/8 bg-white p-3 sm:p-4 shadow-lg sm:flex-row"
+                  transition={{ duration: 0.8, delay: idx * 0.1, ease: EASE }}
+                  className="group grid gap-0 overflow-hidden rounded-3xl border hairline bg-white/60 sm:grid-cols-[220px_1fr]"
                 >
-                  <div className="relative h-40 sm:h-48 w-full shrink-0 overflow-hidden rounded-lg sm:rounded-xl sm:h-auto sm:w-48 sm:min-h-[12rem]">
-                    <Image src={event.image || "/images/hotel/hotel-1.jpg"} alt="" fill className="object-cover" sizes="(max-width:768px) 100vw, 200px" />
+                  <div className="relative aspect-[4/3] overflow-hidden sm:aspect-auto">
+                    <Image
+                      src={event.image || "/images/hotel/hotel-1.jpg"}
+                      alt={event.title}
+                      fill
+                      className="object-cover transition-transform duration-[1.2s] group-hover:scale-105"
+                      sizes="220px"
+                    />
                   </div>
-                  <div className="flex flex-col justify-center">
-                    <span className="mb-2 text-[10px] sm:text-xs font-bold uppercase tracking-widest text-gold">{event.date}</span>
-                    <h4 className="mb-2 sm:mb-3 font-serif text-lg sm:text-xl text-navy">{event.title}</h4>
-                    <p className="mb-4 text-sm leading-relaxed text-navy/65">{event.description}</p>
+                  <div className="flex flex-col justify-center p-6 sm:p-8">
+                    <span className="font-serif text-lg italic text-[var(--gold)]">{event.date}</span>
+                    <h4 className="mt-2 font-serif text-2xl font-medium text-[var(--theme-text)]">{event.title}</h4>
+                    <p className="mt-3 text-sm leading-relaxed text-[var(--theme-text)]/60">{event.description}</p>
                   </div>
-                </motion.div>
+                </motion.article>
               ))}
             </div>
           </div>
@@ -131,85 +144,76 @@ export function Events() {
 
         {pastEvents.length > 0 && (
           <div>
-            <div className="mb-6 flex flex-col gap-4 sm:mb-10 sm:flex-row sm:items-end sm:justify-between">
-              <div className="flex items-center gap-3">
-                <History className="h-6 w-6 shrink-0 text-gold" />
-                <div>
-                  <h3 className="font-serif text-2xl uppercase tracking-wider text-navy">{t("events.past_section")}</h3>
-                  <p className="mt-1 max-w-xl font-sans text-sm text-navy/60">{t("events.past_hint")}</p>
-                </div>
-              </div>
+            <div className="mb-10 flex items-center gap-4">
+              <History className="h-5 w-5 text-[var(--gold)]" strokeWidth={1.5} />
+              <h3 className="font-serif text-2xl italic text-[var(--theme-text)]">{t("events.past_section")}</h3>
+              <span className="h-px flex-1 bg-[var(--theme-text)]/10" />
             </div>
 
-            <ul className="grid gap-6 sm:gap-8 grid-cols-1 sm:grid-cols-2">
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {pastEvents.map((event, idx) => {
                 const hasVideo = Boolean(event.isVideo && youtubeIdFromEvent(event));
                 const label = hasVideo ? t("events.open_video") : t("events.open_album");
                 return (
-                  <motion.li
+                  <motion.button
                     key={event.id}
+                    type="button"
+                    onClick={() => openViewer(event)}
                     initial={{ opacity: 0, y: 30 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
-                    transition={{ delay: idx * 0.1, type: "spring", stiffness: 100 }}
-                    whileHover={{ y: -8 }}
+                    transition={{ duration: 0.8, delay: (idx % 3) * 0.1, ease: EASE }}
+                    className="group relative block w-full overflow-hidden rounded-3xl text-left"
                   >
-                    <button
-                      type="button"
-                      onClick={() => openViewer(event)}
-                      className="group relative w-full rounded-2xl sm:rounded-3xl overflow-hidden bg-white shadow-2xl transition-all hover:shadow-3xl hover:shadow-gold/10"
-                    >
-                      <div className="relative aspect-[16/10] overflow-hidden">
-                        <Image
-                          src={event.image || "/images/hotel/hotel-1.jpg"}
-                          alt=""
-                          fill
-                          className="object-cover transition duration-700 group-hover:scale-110"
-                          sizes="(max-width: 768px) 100vw, 50vw"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-navy/90 via-navy/40 to-transparent" />
-                        
-                        {hasVideo && (
-                          <span className="absolute inset-0 flex items-center justify-center bg-navy/30 transition group-hover:bg-navy/20">
-                            <span className="flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-full bg-gold/95 backdrop-blur-sm text-navy shadow-2xl transition-transform group-hover:scale-110">
-                              <Play className="ml-1 h-8 w-8 sm:h-10 sm:w-10 fill-current" />
-                            </span>
-                          </span>
-                        )}
-                      </div>
+                    <div className="relative aspect-[4/3] overflow-hidden">
+                      <Image
+                        src={event.image || "/images/hotel/hotel-1.jpg"}
+                        alt={event.title}
+                        fill
+                        className="object-cover transition-transform duration-[1.2s] ease-out group-hover:scale-[1.06]"
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
 
-                      <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-8">
-                        <div className="flex flex-wrap items-center gap-3 mb-4">
-                          <span className="bg-gold/95 backdrop-blur-sm px-4 py-2 rounded-full font-sans text-xs font-bold uppercase tracking-widest text-navy shadow-lg">
+                      {hasVideo && (
+                        <span className="absolute inset-0 flex items-center justify-center">
+                          <span className="flex h-14 w-14 items-center justify-center rounded-full border border-white/40 bg-black/30 text-white backdrop-blur-md transition-transform duration-500 group-hover:scale-110">
+                            <Play className="ml-0.5 h-5 w-5 fill-current" />
+                          </span>
+                        </span>
+                      )}
+
+                      <div className="absolute inset-x-0 bottom-0 p-5">
+                        <div className="mb-2 flex items-center gap-2">
+                          <span className="rounded-full bg-[var(--gold)] px-3 py-1 text-[9px] font-bold uppercase tracking-[0.18em] text-[var(--navy)]">
                             {event.date}
                           </span>
-                          <span className="bg-white/90 backdrop-blur-sm px-4 py-2 rounded-full font-sans text-[10px] font-bold uppercase tracking-wider text-navy shadow-md">
+                          <span className="rounded-full border border-white/25 px-3 py-1 text-[9px] font-bold uppercase tracking-[0.18em] text-white/80 backdrop-blur-sm">
                             {hasVideo ? t("events.badge_video") : t("events.badge_album")}
-                            {typeof event.photoCount === "number" && !hasVideo ? ` · ${event.photoCount} photos` : ""}
                           </span>
                         </div>
-                        
-                        <h4 className="font-serif text-2xl sm:text-3xl text-white mb-3 drop-shadow-lg">{event.title}</h4>
-                        <p className="font-sans text-sm leading-relaxed text-white/90 line-clamp-2 sm:line-clamp-3 drop-shadow">
-                          {event.description}
-                        </p>
-                        
-                        <div className="mt-6 flex items-center gap-2 text-gold font-sans text-xs font-bold uppercase tracking-widest">
-                          {hasVideo ? <Play className="h-4 w-4" /> : <Images className="h-4 w-4" />}
+                        <h4 className="font-serif text-xl font-medium leading-snug text-white">{event.title}</h4>
+                        <div className="mt-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--gold-light)] opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                          {hasVideo ? <Play className="h-3 w-3" /> : <Images className="h-3 w-3" />}
                           {label}
                         </div>
                       </div>
-
-                      <div className="absolute inset-0 border-4 border-transparent group-hover:border-gold/30 transition-all duration-500 rounded-3xl" />
-                    </button>
-                  </motion.li>
+                    </div>
+                  </motion.button>
                 );
               })}
-            </ul>
+            </div>
           </div>
+        )}
+
+        {EVENTS.length === 0 && (
+          <p className="py-16 text-center font-serif text-2xl italic text-[var(--theme-text)]/50">
+            {t("events.empty") !== "events.empty" ? t("events.empty") : "Nos prochains événements seront annoncés ici."}
+          </p>
         )}
       </div>
 
+      {/* ── Visionneuse ── */}
       <AnimatePresence>
         {viewer && (
           <motion.div
@@ -223,7 +227,7 @@ export function Events() {
           >
             <button
               type="button"
-              className="absolute inset-0 bg-navy/75 backdrop-blur-sm"
+              className="absolute inset-0 bg-black/80 backdrop-blur-sm"
               aria-label={t("events.close")}
               onClick={closeViewer}
             />
@@ -232,19 +236,19 @@ export function Events() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 12 }}
               transition={{ type: "spring", stiffness: 320, damping: 28 }}
-              className="relative flex max-h-[min(92vh,900px)] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-white/10 bg-navy shadow-2xl"
+              className="relative flex max-h-[min(92vh,900px)] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-white/10 bg-[var(--theme-secondary)] shadow-2xl"
             >
               <div className="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-4 sm:px-6">
                 <div className="min-w-0">
-                  <p className="font-sans text-[10px] font-bold uppercase tracking-[0.3em] text-gold">{viewer.date}</p>
-                  <h2 id="event-viewer-title" className="mt-1 font-serif text-xl text-cream sm:text-2xl">
+                  <p className="font-serif text-base italic text-[var(--gold-light)]">{viewer.date}</p>
+                  <h2 id="event-viewer-title" className="mt-1 font-serif text-xl text-white sm:text-2xl">
                     {viewer.title}
                   </h2>
                 </div>
                 <button
                   type="button"
                   onClick={closeViewer}
-                  className="shrink-0 rounded-full border border-white/15 p-2 text-cream transition hover:bg-white/10"
+                  className="shrink-0 rounded-full border border-white/15 p-2 text-white transition hover:bg-white/10"
                   aria-label={t("events.close")}
                 >
                   <X className="h-5 w-5" />
@@ -263,10 +267,10 @@ export function Events() {
                     />
                   </div>
                 ) : (
-                  <div className="relative aspect-[16/10] w-full bg-navy sm:aspect-[16/9]">
+                  <div className="relative aspect-[16/10] w-full bg-black sm:aspect-[16/9]">
                     <Image
                       src={viewerPhotos[photoIndex] ?? viewer.image ?? "/images/hotel/hotel-1.jpg"}
-                      alt=""
+                      alt={viewer.title}
                       fill
                       className="object-contain"
                       sizes="(max-width: 896px) 100vw, 896px"
@@ -276,7 +280,7 @@ export function Events() {
                         <button
                           type="button"
                           onClick={goPrevPhoto}
-                          className="absolute left-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-navy/70 text-cream backdrop-blur-sm transition hover:bg-navy"
+                          className="absolute left-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm transition hover:bg-black/80"
                           aria-label={t("events.prev")}
                         >
                           <ChevronLeft className="h-6 w-6" />
@@ -284,7 +288,7 @@ export function Events() {
                         <button
                           type="button"
                           onClick={goNextPhoto}
-                          className="absolute right-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-navy/70 text-cream backdrop-blur-sm transition hover:bg-navy"
+                          className="absolute right-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm transition hover:bg-black/80"
                           aria-label={t("events.next")}
                         >
                           <ChevronRight className="h-6 w-6" />
@@ -295,7 +299,7 @@ export function Events() {
                               key={i}
                               type="button"
                               onClick={() => setPhotoIndex(i)}
-                              className={`h-2 rounded-full transition-all ${i === photoIndex ? "w-6 bg-gold" : "w-2 bg-white/35"}`}
+                              className={`h-2 rounded-full transition-all ${i === photoIndex ? "w-6 bg-[var(--gold)]" : "w-2 bg-white/35"}`}
                               aria-label={`${i + 1}`}
                             />
                           ))}
@@ -306,16 +310,16 @@ export function Events() {
                 )}
 
                 <div className="border-t border-white/10 px-5 py-5 sm:px-6">
-                  <p className="font-sans text-sm leading-relaxed text-cream/80">{viewer.description}</p>
+                  <p className="text-sm leading-relaxed text-white/75">{viewer.description}</p>
                   {viewer.link && (
-                    <p className="mt-4 font-sans text-xs text-cream/45">{t("events.external_note")}</p>
+                    <p className="mt-4 text-xs text-white/40">{t("events.external_note")}</p>
                   )}
                   {viewer.link && (
                     <a
                       href={viewer.link}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-4 inline-flex items-center gap-2 font-sans text-xs font-bold uppercase tracking-widest text-gold hover:text-gold-muted"
+                      className="mt-4 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--gold-light)] transition hover:text-white"
                     >
                       {t("events.open_youtube_tab")}
                       <ExternalLink className="h-3.5 w-3.5" />

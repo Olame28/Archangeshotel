@@ -1,18 +1,20 @@
 import type { Metadata } from "next";
-import { DM_Sans, Playfair_Display } from "next/font/google";
+import { Cormorant_Garamond, Manrope } from "next/font/google";
 import "./globals.css";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { GlobalChrome } from "@/components/GlobalChrome";
 
-const dmSans = DM_Sans({
-  variable: "--font-dm-sans",
+const manrope = Manrope({
+  variable: "--font-manrope",
   subsets: ["latin"],
   display: "swap",
 });
 
-const playfair = Playfair_Display({
-  variable: "--font-playfair",
+const cormorant = Cormorant_Garamond({
+  variable: "--font-cormorant",
   subsets: ["latin"],
+  weight: ["300", "400", "500", "600", "700"],
+  style: ["normal", "italic"],
   display: "swap",
 });
 
@@ -56,8 +58,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr" className={`${dmSans.variable} ${playfair.variable} h-full scroll-smooth antialiased`}>
-      <body className="min-h-full flex flex-col bg-cream font-sans text-navy pt-24">
+    <html lang="fr" className={`${manrope.variable} ${cormorant.variable} h-full scroll-smooth antialiased`}>
+      <body className="min-h-full flex flex-col bg-cream font-sans text-navy">
         <LanguageProvider>
           {children}
           <GlobalChrome />

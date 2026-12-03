@@ -209,9 +209,9 @@ export function ReservationWizard() {
     ) : null;
 
   return (
-    <div className="min-h-screen bg-[#eef2f6]">
+    <div className="min-h-screen bg-[var(--theme-bg)]">
       {/* Hero réservation */}
-      <section className="relative overflow-hidden border-b border-navy/10 bg-gradient-to-br from-navy via-[#0d1530] to-navy-light pt-28 pb-16 sm:pt-32 sm:pb-20">
+      <section className="relative overflow-hidden border-b border-white/10 bg-[var(--theme-secondary)] pt-28 pb-16 sm:pt-32 sm:pb-20">
         <div className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:radial-gradient(circle_at_1px_1px,white_1px,transparent_0)] [background-size:24px_24px]" />
         <div className="pointer-events-none absolute -right-20 top-1/4 h-80 w-80 rounded-full bg-gold/20 blur-[100px]" />
         <div className="pointer-events-none absolute -left-16 bottom-0 h-64 w-64 rounded-full bg-gold/10 blur-[90px]" />

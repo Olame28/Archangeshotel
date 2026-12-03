@@ -3,7 +3,7 @@
 import { Sailboat, Waves, Anchor, Compass, ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { Reveal } from "@/components/Reveal";
 import { useSiteData } from "@/context/SiteContext";
 
 const DEFAULT_FEATURES = [
@@ -20,35 +20,49 @@ export function Excursion() {
   const featureTexts = featuresRaw ? featuresRaw.split(",").map((s) => s.trim()) : DEFAULT_FEATURES.map((f) => f.text);
 
   return (
-    <section id="excursion" className="relative bg-gradient-to-b from-[var(--theme-secondary)] to-[var(--navy-light)] section-pad overflow-hidden scroll-mt-24">
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid items-center gap-16 lg:grid-cols-2">
-          <motion.div initial={{ opacity: 0, x: -40 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }}>
-            <span className="font-body text-sm font-bold uppercase tracking-[0.4em] text-[var(--theme-primary)]">Excursions</span>
-            <h2 className="font-heading text-4xl sm:text-5xl text-[var(--theme-bg)] mt-4 leading-tight">
+    <section id="excursion" className="relative scroll-mt-20 overflow-hidden bg-[var(--theme-bg)] py-24 sm:py-32">
+      <div className="mx-auto grid max-w-7xl items-center gap-14 px-5 sm:px-8 lg:grid-cols-2 lg:gap-20">
+        <Reveal>
+          <div className="relative order-2 lg:order-1">
+            <div className="relative aspect-[4/5] overflow-hidden rounded-3xl">
+              <Image src={excursionImg} alt="Canon rapide sur le lac Kivu" fill className="object-cover" sizes="(max-width: 1024px) 100vw, 50vw" />
+            </div>
+            <div className="absolute -bottom-6 -right-4 hidden rounded-2xl bg-[var(--theme-secondary)] px-6 py-4 text-white shadow-2xl sm:block lg:-right-8">
+              <span className="display-serif block text-3xl text-[var(--gold-light)]">Kivu</span>
+              <span className="text-[10px] font-semibold uppercase tracking-[0.25em] text-white/60">Excursion guidée</span>
+            </div>
+          </div>
+        </Reveal>
+
+        <Reveal delay={0.15}>
+          <div className="order-1 lg:order-2">
+            <span className="eyebrow text-[var(--theme-primary)]">Excursions</span>
+            <h2 className="display-serif mt-5 text-[clamp(2.5rem,5vw,4rem)] font-light leading-[1.05] text-[var(--theme-text)]">
               {get("excursion.title", "Excursion en Canon Rapide")}
             </h2>
-            <p className="mt-8 text-lg text-[var(--theme-bg)]/80">{get("excursion.desc", "")}</p>
-            <div className="mt-10 grid gap-4 sm:grid-cols-2">
+            <p className="mt-6 max-w-md text-sm leading-relaxed text-[var(--theme-text)]/60 sm:text-base">
+              {get("excursion.desc", "")}
+            </p>
+
+            <ul className="mt-10 grid gap-4 sm:grid-cols-2">
               {featureTexts.map((text, idx) => {
                 const Icon = DEFAULT_FEATURES[idx]?.icon || Sailboat;
                 return (
-                  <div key={text} className="flex items-center gap-4 theme-card bg-white/5 border border-white/10 p-4">
-                    <Icon className="h-5 w-5 text-[var(--theme-primary)]" />
-                    <span className="text-sm text-[var(--theme-bg)]">{text}</span>
-                  </div>
+                  <li key={text} className="flex items-center gap-4 rounded-2xl border hairline bg-white/50 p-4">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--theme-primary)]/10 text-[var(--theme-primary)]">
+                      <Icon className="h-4 w-4" strokeWidth={1.8} />
+                    </span>
+                    <span className="text-sm font-medium text-[var(--theme-text)]/80">{text}</span>
+                  </li>
                 );
               })}
-            </div>
-            <Link href="/reservation" className="mt-10 inline-flex items-center gap-3 theme-card bg-[var(--theme-primary)] px-10 py-4 font-bold text-[var(--theme-secondary)]">
-              <Sailboat className="h-5 w-5" />
+            </ul>
+
+            <Link href="/reservation" className="btn btn-solid mt-10">
               Réserver <ArrowRight className="h-4 w-4" />
             </Link>
-          </motion.div>
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} className="relative aspect-[4/5] theme-card overflow-hidden shadow-2xl">
-            <Image src={excursionImg} alt="Canon rapide" fill className="object-cover" sizes="50vw" />
-          </motion.div>
-        </div>
+          </div>
+        </Reveal>
       </div>
     </section>
   );
