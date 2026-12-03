@@ -78,8 +78,29 @@ export function getSessionRole(req: NextRequest): AuthRole | null {
   return null;
 }
 
+/** Vérifie le cookie de session du rôle demandé (indépendamment des autres rôles). */
+function isRoleAuthenticated(req: NextRequest, role: AuthRole): boolean {
+  const token = readToken(req, role);
+  if (!token) return false;
+  const [payload, signature] = token.split(".");
+  if (!payload || !signature) return false;
+  try {
+    const expected = sign(payload);
+    const a = Buffer.from(signature);
+    const b = Buffer.from(expected);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString()) as {
+      r?: string;
+      exp?: number;
+    };
+    return data.r === role && typeof data.exp === "number" && data.exp > Date.now();
+  } catch {
+    return false;
+  }
+}
+
 export function isAuthenticated(req: NextRequest, role: AuthRole): boolean {
-  return getSessionRole(req) === role;
+  return isRoleAuthenticated(req, role);
 }
 
 function cookieBase(role: AuthRole) {
