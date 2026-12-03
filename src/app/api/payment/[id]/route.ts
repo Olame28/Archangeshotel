@@ -31,7 +31,13 @@ export async function GET(
       return NextResponse.json({ success: false, message: "Cette réservation n'est pas encore confirmée" }, { status: 400 });
     }
 
-    return NextResponse.json({ success: true, reservation });
+    const rate = parseFloat(process.env.PAYMENT_CDF_RATE || "");
+    return NextResponse.json({
+      success: true,
+      reservation,
+      cdfRate: Number.isFinite(rate) && rate > 0 ? rate : 2800,
+      cinetPayEnabled: Boolean(process.env.CINETPAY_SITE_ID && process.env.CINETPAY_API_KEY),
+    });
   } catch (error) {
     console.error("[payment GET]", error);
     return NextResponse.json({ success: false, message: "Erreur serveur" }, { status: 500 });

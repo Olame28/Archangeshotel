@@ -209,20 +209,20 @@ export default function GestionApp() {
   };
 
   /* ─── Login ─── */
-  if (auth === null) return <div className="min-h-screen flex items-center justify-center bg-slate-900"><RefreshCw className="h-8 w-8 text-amber-400 animate-spin" /></div>;
+  if (auth === null) return <div className="min-h-screen flex items-center justify-center bg-navy"><RefreshCw className="h-8 w-8 text-gold-light animate-spin" /></div>;
 
   if (!auth) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 to-slate-800 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-gradient-to-br from-navy to-navy-light flex items-center justify-center p-4">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md bg-white rounded-3xl p-8 shadow-2xl">
           <div className="text-center mb-8">
-            <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-500 text-white mb-4"><Lock className="h-8 w-8" /></div>
-            <h1 className="text-2xl font-bold text-slate-900">Gestion Archanges</h1>
-            <p className="text-sm text-slate-500 mt-1">CMS — Gérez l&apos;intégralité du site</p>
+            <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-gold text-navy mb-4"><Lock className="h-8 w-8" /></div>
+            <h1 className="text-2xl font-bold text-navy">Gestion Archanges</h1>
+            <p className="text-sm text-navy/50 mt-1">CMS — Gérez l&apos;intégralité du site</p>
           </div>
           <form onSubmit={login} className="space-y-4">
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Mot de passe" className="w-full h-12 rounded-xl border-2 border-slate-200 px-4 focus:border-amber-500 focus:outline-none" />
-            <button type="submit" disabled={loading} className="w-full h-12 rounded-xl bg-amber-500 font-bold text-white hover:bg-amber-600 disabled:opacity-50">
+            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Mot de passe" className="w-full h-12 rounded-xl border-2 border-navy/15 px-4 focus:border-gold focus:outline-none" />
+            <button type="submit" disabled={loading} className="w-full h-12 rounded-xl bg-gold font-bold text-navy hover:bg-gold-muted disabled:opacity-50">
               {loading ? "Connexion…" : "Accéder au CMS"}
             </button>
           </form>
@@ -236,32 +236,32 @@ export default function GestionApp() {
 
   /* ─── Dashboard ─── */
   return (
-    <div className="min-h-screen bg-slate-100 flex">
+    <div className="min-h-screen bg-navy/10 flex">
       {/* Sidebar */}
-      <aside className="w-72 bg-white border-r border-slate-200 flex flex-col fixed h-full z-40">
-        <div className="p-5 border-b border-slate-100">
+      <aside className="w-72 bg-white border-r border-navy/15 flex flex-col fixed h-full z-40">
+        <div className="p-5 border-b border-navy/10">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-amber-500 flex items-center justify-center text-white"><LayoutDashboard className="h-5 w-5" /></div>
+            <div className="h-10 w-10 rounded-xl bg-gold flex items-center justify-center text-navy"><LayoutDashboard className="h-5 w-5" /></div>
             <div>
-              <p className="font-bold text-slate-900 text-sm">Archanges CMS</p>
-              <p className="text-[10px] text-slate-500 uppercase tracking-wider">Gestion du site</p>
+              <p className="font-bold text-navy text-sm">Archanges CMS</p>
+              <p className="text-[10px] text-navy/50 uppercase tracking-wider">Gestion du site</p>
             </div>
           </div>
         </div>
         <nav className="flex-1 overflow-y-auto p-3 space-y-1">
           {TABS.map((t) => (
-            <button key={t.id} onClick={() => setTab(t.id)} className={`w-full flex items-center gap-3 rounded-xl px-4 py-3 text-left text-sm transition ${tab === t.id ? "bg-amber-500 text-white shadow-lg" : "text-slate-600 hover:bg-slate-50"}`}>
+            <button key={t.id} onClick={() => setTab(t.id)} className={`w-full flex items-center gap-3 rounded-xl px-4 py-3 text-left text-sm transition ${tab === t.id ? "bg-gold text-navy shadow-lg" : "text-navy/60 hover:bg-navy/5"}`}>
               <t.icon className="h-4 w-4 shrink-0" />
               <div className="flex-1 min-w-0">
                 <p className="font-semibold truncate">{t.label}</p>
-                <p className={`text-[10px] truncate ${tab === t.id ? "text-white/70" : "text-slate-400"}`}>{t.desc}</p>
+                <p className={`text-[10px] truncate ${tab === t.id ? "text-navy/70" : "text-navy/40"}`}>{t.desc}</p>
               </div>
               {tab === t.id && <ChevronRight className="h-4 w-4" />}
             </button>
           ))}
         </nav>
-        <div className="p-3 border-t border-slate-100 space-y-2">
-          <button onClick={() => window.open("/", "_blank")} className="w-full flex items-center justify-center gap-2 rounded-xl border border-slate-200 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+        <div className="p-3 border-t border-navy/10 space-y-2">
+          <button onClick={() => window.open("/", "_blank")} className="w-full flex items-center justify-center gap-2 rounded-xl border border-navy/15 py-2.5 text-sm font-semibold text-navy hover:bg-navy/5">
             <Eye className="h-4 w-4" /> Voir le site
           </button>
           <button onClick={logout} className="w-full flex items-center justify-center gap-2 rounded-xl bg-red-50 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-100">
@@ -274,10 +274,10 @@ export default function GestionApp() {
       <main className="flex-1 ml-72 p-8">
         <div className="flex items-center justify-between mb-8">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">{TABS.find((t) => t.id === tab)?.label}</h1>
-            <p className="text-sm text-slate-500">{TABS.find((t) => t.id === tab)?.desc}</p>
+            <h1 className="font-serif text-2xl text-navy">{TABS.find((t) => t.id === tab)?.label}</h1>
+            <p className="text-sm text-navy/50">{TABS.find((t) => t.id === tab)?.desc}</p>
           </div>
-          <button onClick={loadAll} disabled={loading} className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold hover:bg-slate-50">
+          <button onClick={loadAll} disabled={loading} className="flex items-center gap-2 rounded-xl border border-navy/15 bg-white px-4 py-2 text-sm font-semibold hover:bg-navy/5">
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /> Actualiser
           </button>
         </div>
@@ -288,16 +288,16 @@ export default function GestionApp() {
             {[
               { label: "Textes", count: content.length, icon: FileText, color: "bg-blue-500" },
               { label: "Images", count: images.length, icon: ImageIcon, color: "bg-purple-500" },
-              { label: "Chambres", count: rooms.length, icon: BedDouble, color: "bg-amber-500" },
+              { label: "Chambres", count: rooms.length, icon: BedDouble, color: "bg-gold" },
               { label: "Thème actif", count: themes.find((t) => t.active)?.name || "—", icon: Palette, color: "bg-emerald-500" },
             ].map((s) => (
-              <div key={s.label} className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+              <div key={s.label} className="bg-white rounded-2xl p-6 shadow-sm border border-navy/10">
                 <div className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ${s.color} text-white mb-4`}><s.icon className="h-5 w-5" /></div>
-                <p className="text-2xl font-bold text-slate-900">{s.count}</p>
-                <p className="text-sm text-slate-500">{s.label}</p>
+                <p className="text-2xl font-bold text-navy">{s.count}</p>
+                <p className="text-sm text-navy/50">{s.label}</p>
               </div>
             ))}
-            <div className="sm:col-span-2 lg:col-span-4 bg-gradient-to-r from-amber-500 to-amber-600 rounded-2xl p-6 text-white">
+            <div className="sm:col-span-2 lg:col-span-4 bg-gradient-to-r from-gold to-gold-muted rounded-2xl p-6 text-white">
               <h3 className="font-bold text-lg mb-2">CMS connecté au site public</h3>
               <p className="text-white/80 text-sm">Toutes vos modifications (textes, images, chambres, thèmes) sont visibles immédiatement sur archangeshotel.com après enregistrement.</p>
             </div>
@@ -308,21 +308,21 @@ export default function GestionApp() {
         {tab === "textes" && (
           <div className="space-y-4">
             <div className="flex flex-wrap gap-2">
-              <button onClick={() => setContentFilter("all")} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${contentFilter === "all" ? "bg-amber-500 text-white" : "bg-white text-slate-600 border"}`}>Tout</button>
+              <button onClick={() => setContentFilter("all")} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${contentFilter === "all" ? "bg-gold text-navy" : "bg-white text-navy/60 border"}`}>Tout</button>
               {CONTENT_SECTIONS.map((s) => (
-                <button key={s.id} onClick={() => setContentFilter(s.id)} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${contentFilter === s.id ? "bg-amber-500 text-white" : "bg-white text-slate-600 border"}`}>{s.label}</button>
+                <button key={s.id} onClick={() => setContentFilter(s.id)} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${contentFilter === s.id ? "bg-gold text-navy" : "bg-white text-navy/60 border"}`}>{s.label}</button>
               ))}
             </div>
-            <button onClick={() => { setModal({ type: "textes" }); setForm({ key: "", value: "", category: contentFilter === "all" ? "site" : contentFilter, label: "" }); }} className="flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2 text-sm font-bold text-white">
+            <button onClick={() => { setModal({ type: "textes" }); setForm({ key: "", value: "", category: contentFilter === "all" ? "site" : contentFilter, label: "" }); }} className="flex items-center gap-2 rounded-xl bg-gold px-4 py-2 text-sm font-bold text-navy">
               <Plus className="h-4 w-4" /> Ajouter un texte
             </button>
             <div className="space-y-3">
               {filteredContent.map((item) => (
-                <div key={item.id} className="bg-white rounded-xl p-4 border border-slate-100 shadow-sm">
+                <div key={item.id} className="bg-white rounded-xl p-4 border border-navy/10 shadow-sm">
                   <div className="flex items-start justify-between gap-4 mb-2">
                     <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600 bg-amber-50 px-2 py-0.5 rounded">{item.category}</span>
-                      <p className="font-mono text-xs text-slate-400 mt-1">{item.key}</p>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-gold-muted bg-gold/10 px-2 py-0.5 rounded">{item.category}</span>
+                      <p className="font-mono text-xs text-navy/40 mt-1">{item.key}</p>
                     </div>
                     <button onClick={() => deleteItem("content", item.id)} className="text-red-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
                   </div>
@@ -330,7 +330,7 @@ export default function GestionApp() {
                     defaultValue={item.value}
                     rows={item.value.length > 100 ? 3 : 1}
                     onBlur={(e) => { if (e.target.value !== item.value) saveContentInline(item, e.target.value); }}
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800 focus:border-amber-400 focus:outline-none resize-none"
+                    className="w-full rounded-lg border border-navy/15 px-3 py-2 text-sm text-navy-light focus:border-gold-light focus:outline-none resize-none"
                   />
                 </div>
               ))}
@@ -343,29 +343,29 @@ export default function GestionApp() {
           <div className="space-y-4">
             <div className="flex flex-wrap gap-2">
               {IMAGE_CATEGORIES.map((c) => (
-                <button key={c.id} onClick={() => setImageFilter(c.id)} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${imageFilter === c.id ? "bg-amber-500 text-white" : "bg-white border text-slate-600"}`}>{c.label}</button>
+                <button key={c.id} onClick={() => setImageFilter(c.id)} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${imageFilter === c.id ? "bg-gold text-navy" : "bg-white border text-navy/60"}`}>{c.label}</button>
               ))}
             </div>
-            <label className="flex items-center gap-3 rounded-xl border-2 border-dashed border-slate-300 bg-white p-6 cursor-pointer hover:border-amber-400 transition">
-              <Upload className="h-6 w-6 text-slate-400" />
+            <label className="flex items-center gap-3 rounded-xl border-2 border-dashed border-navy/30 bg-white p-6 cursor-pointer hover:border-gold-light transition">
+              <Upload className="h-6 w-6 text-navy/40" />
               <div>
-                <p className="font-semibold text-slate-700">Uploader une image</p>
-                <p className="text-xs text-slate-400">PNG, JPG, WebP — max 10 Mo</p>
+                <p className="font-semibold text-navy">Uploader une image</p>
+                <p className="text-xs text-navy/40">PNG, JPG, WebP — max 10 Mo</p>
               </div>
               <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadImage(f, imageFilter === "all" ? "gallery" : imageFilter); }} />
             </label>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {filteredImages.map((img) => (
                 <div key={img.id} className="bg-white rounded-xl overflow-hidden shadow-sm border group">
-                  <div className="aspect-video relative bg-slate-100">
+                  <div className="aspect-video relative bg-navy/10">
                     <img src={img.url} alt={img.alt || ""} className="w-full h-full object-cover" />
                     <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition flex gap-1">
                       <button onClick={() => deleteItem("images", img.id)} className="h-8 w-8 rounded-lg bg-red-500 text-white flex items-center justify-center"><Trash2 className="h-4 w-4" /></button>
                     </div>
                   </div>
                   <div className="p-3">
-                    <span className="text-[10px] font-bold uppercase text-amber-600">{img.category}</span>
-                    <p className="text-xs text-slate-500 truncate">{img.url}</p>
+                    <span className="text-[10px] font-bold uppercase text-gold-muted">{img.category}</span>
+                    <p className="text-xs text-navy/50 truncate">{img.url}</p>
                   </div>
                 </div>
               ))}
@@ -377,7 +377,7 @@ export default function GestionApp() {
         {tab === "themes" && (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {themes.map((theme) => (
-              <div key={theme.id} className={`bg-white rounded-2xl overflow-hidden shadow-sm border-2 transition ${theme.active ? "border-amber-500 ring-2 ring-amber-200" : "border-slate-100"}`}>
+              <div key={theme.id} className={`bg-white rounded-2xl overflow-hidden shadow-sm border-2 transition ${theme.active ? "border-gold ring-2 ring-gold/40" : "border-navy/10"}`}>
                 <div className="h-24 flex">
                   {[theme.primaryColor, theme.secondaryColor, theme.accentColor, theme.backgroundColor].map((c, i) => (
                     <div key={i} className="flex-1" style={{ backgroundColor: c }} />
@@ -385,13 +385,13 @@ export default function GestionApp() {
                 </div>
                 <div className="p-4">
                   <div className="flex items-center justify-between mb-2">
-                    <h3 className="font-bold text-slate-900">{theme.name}</h3>
+                    <h3 className="font-bold text-navy">{theme.name}</h3>
                     {theme.active && <span className="text-[10px] font-bold uppercase bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Actif</span>}
                   </div>
-                  <p className="text-xs text-slate-500 mb-3">Layout: <strong>{theme.layoutVariant}</strong> · Hero: <strong>{theme.heroStyle}</strong></p>
-                  <p className="text-xs text-slate-400 mb-4">{theme.fontHeading} / {theme.fontBody}</p>
+                  <p className="text-xs text-navy/50 mb-3">Layout: <strong>{theme.layoutVariant}</strong> · Hero: <strong>{theme.heroStyle}</strong></p>
+                  <p className="text-xs text-navy/40 mb-4">{theme.fontHeading} / {theme.fontBody}</p>
                   {!theme.active && (
-                    <button onClick={() => activateTheme(theme.id)} className="w-full flex items-center justify-center gap-2 rounded-xl bg-amber-500 py-2.5 text-sm font-bold text-white hover:bg-amber-600">
+                    <button onClick={() => activateTheme(theme.id)} className="w-full flex items-center justify-center gap-2 rounded-xl bg-gold py-2.5 text-sm font-bold text-navy hover:bg-gold-muted">
                       <Zap className="h-4 w-4" /> Activer ce thème
                     </button>
                   )}
@@ -423,14 +423,14 @@ export default function GestionApp() {
             <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }} className="bg-white rounded-2xl p-6 w-full max-w-lg max-h-[85vh] overflow-y-auto shadow-2xl" onClick={(e) => e.stopPropagation()}>
               <div className="flex items-center justify-between mb-4">
                 <h2 className="font-bold text-lg">{modal.item ? "Modifier" : "Ajouter"}</h2>
-                <button onClick={() => setModal(null)}><X className="h-5 w-5 text-slate-400" /></button>
+                <button onClick={() => setModal(null)}><X className="h-5 w-5 text-navy/40" /></button>
               </div>
               <ItemForm type={modal.type} form={form} setForm={setForm} />
               <div className="flex gap-3 mt-6">
-                <button onClick={saveItem} disabled={saving} className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-amber-500 py-3 font-bold text-white disabled:opacity-50">
+                <button onClick={saveItem} disabled={saving} className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-gold py-3 font-bold text-navy disabled:opacity-50">
                   {saving ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Enregistrer
                 </button>
-                <button onClick={() => setModal(null)} className="flex-1 rounded-xl border py-3 font-semibold text-slate-600">Annuler</button>
+                <button onClick={() => setModal(null)} className="flex-1 rounded-xl border py-3 font-semibold text-navy/60">Annuler</button>
               </div>
             </motion.div>
           </motion.div>
@@ -459,30 +459,30 @@ function CrudPanel({ tab, data, onAdd, onEdit, onDelete }: {
 
   return (
     <div className="space-y-4">
-      <button onClick={onAdd} className="flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2 text-sm font-bold text-white">
+      <button onClick={onAdd} className="flex items-center gap-2 rounded-xl bg-gold px-4 py-2 text-sm font-bold text-navy">
         <Plus className="h-4 w-4" /> Ajouter
       </button>
       {data.length === 0 ? (
-        <div className="bg-white rounded-2xl p-12 text-center text-slate-400 border border-dashed">Aucun élément — cliquez sur Ajouter</div>
+        <div className="bg-white rounded-2xl p-12 text-center text-navy/40 border border-dashed">Aucun élément — cliquez sur Ajouter</div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {(data as Record<string, unknown>[]).map((item) => (
-            <div key={String(item.id)} className="bg-white rounded-xl p-4 border border-slate-100 shadow-sm group">
+            <div key={String(item.id)} className="bg-white rounded-xl p-4 border border-navy/10 shadow-sm group">
               {typeof item.image === "string" && item.image && (
-                <div className="aspect-video rounded-lg overflow-hidden mb-3 bg-slate-100">
+                <div className="aspect-video rounded-lg overflow-hidden mb-3 bg-navy/10">
                   <img src={item.image as string} alt="" className="w-full h-full object-cover" />
                 </div>
               )}
               {typeof item.url === "string" && item.url && tab === "videos" && (
                 <p className="text-xs text-blue-500 truncate mb-2">{item.url as string}</p>
               )}
-              <h3 className="font-bold text-slate-900">{getLabel(item)}</h3>
-              {item.price !== undefined && <p className="text-amber-600 font-bold">${String(item.price)}</p>}
+              <h3 className="font-bold text-navy">{getLabel(item)}</h3>
+              {item.price !== undefined && <p className="text-gold-muted font-bold">${String(item.price)}</p>}
               {item.description != null && item.description !== "" && (
-                <p className="text-xs text-slate-500 line-clamp-2 mt-1">{String(item.description)}</p>
+                <p className="text-xs text-navy/50 line-clamp-2 mt-1">{String(item.description)}</p>
               )}
               <div className="flex gap-2 mt-3 opacity-0 group-hover:opacity-100 transition">
-                <button onClick={() => onEdit(item)} className="flex-1 flex items-center justify-center gap-1 rounded-lg bg-slate-100 py-2 text-xs font-semibold hover:bg-amber-100"><Edit2 className="h-3 w-3" /> Modifier</button>
+                <button onClick={() => onEdit(item)} className="flex-1 flex items-center justify-center gap-1 rounded-lg bg-navy/10 py-2 text-xs font-semibold hover:bg-gold/15"><Edit2 className="h-3 w-3" /> Modifier</button>
                 <button onClick={() => onDelete(item.id as string | number)} className="flex items-center justify-center rounded-lg bg-red-50 px-3 py-2 text-red-500 hover:bg-red-100"><Trash2 className="h-3 w-3" /></button>
               </div>
             </div>
@@ -496,8 +496,8 @@ function CrudPanel({ tab, data, onAdd, onEdit, onDelete }: {
 /* ─── Dynamic Form ─── */
 function ItemForm({ type, form, setForm }: { type: string; form: Record<string, unknown>; setForm: (f: Record<string, unknown>) => void }) {
   const set = (k: string, v: unknown) => setForm({ ...form, [k]: v });
-  const inp = "w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-amber-400 focus:outline-none";
-  const lbl = "block text-xs font-bold text-slate-600 mb-1 uppercase tracking-wide";
+  const inp = "w-full rounded-lg border border-navy/15 px-3 py-2 text-sm focus:border-gold-light focus:outline-none";
+  const lbl = "block text-xs font-bold text-navy/60 mb-1 uppercase tracking-wide";
 
   if (type === "textes") return (
     <div className="space-y-3">
@@ -579,5 +579,5 @@ function ItemForm({ type, form, setForm }: { type: string; form: Record<string, 
     </div>
   );
 
-  return <p className="text-slate-400 text-sm">Formulaire non disponible</p>;
+  return <p className="text-navy/40 text-sm">Formulaire non disponible</p>;
 }

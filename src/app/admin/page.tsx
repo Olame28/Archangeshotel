@@ -53,6 +53,8 @@ type Reservation = {
   cityOfProvenance?: string;
   stayPurpose?: string;
   paymentMode?: string;
+  paymentStatus?: string;
+  totalAmount?: number | null;
   companyName?: string;
   companyContact?: string;
   adminNotes?: string;
@@ -201,6 +203,21 @@ export default function AdminDashboard() {
     window.print();
   };
 
+  const copyPaymentLink = async (res: Reservation) => {
+    try {
+      const r = await fetch(`/api/admin/payment-link?id=${res.id}`);
+      const j = await r.json();
+      if (j.success) {
+        await navigator.clipboard.writeText(j.url);
+        alert(j.paid ? "Lien copié — réservation déjà payée" : "Lien de paiement copié ! Envoyez-le au client.");
+      } else {
+        alert(j.message || "Erreur lors de la génération du lien");
+      }
+    } catch {
+      alert("Erreur réseau");
+    }
+  };
+
   const exportCSV = () => {
     const headers = ["ID", "Type", "Nom", "Prénom", "Email", "Téléphone", "Pays", "Nationalité", "Statut", "Date création", "Check-in", "Check-out", "Personnes", "Message"];
     const rows = filteredReservations.map(r => [
@@ -266,8 +283,8 @@ export default function AdminDashboard() {
 
   if (!isAuthenticated) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#060f1b] px-4 font-sans">
-        <div className="absolute inset-0 opacity-20 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')]" />
+      <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[var(--theme-secondary)] px-4 font-sans">
+        <div className="pointer-events-none absolute -top-32 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-[var(--gold)]/10 blur-[120px]" />
         <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="relative w-full max-w-md rounded-[2rem] bg-white p-10 shadow-2xl overflow-hidden">
           <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-gold via-gold-light to-gold" />
           <div className="mb-10 text-center">
@@ -292,7 +309,7 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-navy font-sans selection:bg-gold/30">
+    <div className="min-h-screen bg-[var(--theme-bg)] text-navy font-sans selection:bg-gold/30">
       {/* Sidebar de navigation */}
       <aside className="fixed left-0 top-0 hidden h-full w-72 flex-col border-r border-navy/5 bg-white p-8 lg:flex print:hidden">
         <div className="mb-12 flex items-center gap-4">
@@ -408,7 +425,7 @@ export default function AdminDashboard() {
 
             {/* Filtres Pro */}
             <div className="flex flex-wrap items-center gap-4 print:hidden">
-              <div className="relative flex-1 min-w-[300px]">
+              <div className="relative min-w-0 flex-1 basis-full sm:basis-auto sm:min-w-[280px]">
                 <Search className="absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-navy/20" />
                 <input type="text" placeholder="Rechercher par nom, email ou ID..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="w-full rounded-2xl border-2 border-navy/5 bg-white py-4 pl-14 pr-6 text-sm font-medium focus:border-gold focus:outline-none shadow-sm transition-all" />
               </div>
@@ -445,12 +462,21 @@ export default function AdminDashboard() {
               <AnimatePresence mode="popLayout">
                 {filteredReservations.map((res) => (
                   <motion.div key={res.id} layout initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} onClick={() => setDetailsModal({ open: true, res })} className="group relative overflow-hidden rounded-[2rem] border border-navy/5 bg-white p-8 shadow-sm transition-all hover:shadow-xl hover:border-gold/20 cursor-pointer">
-                    <div className="absolute top-0 right-0 p-6 print:hidden">
+                    <div className="absolute top-0 right-0 flex flex-col items-end gap-1.5 p-6 print:hidden">
                       <div className={`rounded-full px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.15em] shadow-sm ${
                         res.status === "CONFIRMED" ? "bg-emerald-500 text-white" : res.status === "CANCELLED" ? "bg-red-500 text-white" : "bg-gold text-navy"
                       }`}>
                         {res.status === "PENDING" ? "À traiter" : res.status === "CONFIRMED" ? "Confirmé" : "Annulé"}
                       </div>
+                      {res.paymentStatus === "paid" ? (
+                        <div className="rounded-full bg-emerald-100 px-3 py-1 text-[9px] font-bold uppercase tracking-[0.15em] text-emerald-700">
+                          Payé en ligne
+                        </div>
+                      ) : res.status === "CONFIRMED" && res.totalAmount ? (
+                        <div className="rounded-full bg-amber-100 px-3 py-1 text-[9px] font-bold uppercase tracking-[0.15em] text-amber-700">
+                          Impayé — {res.totalAmount} $
+                        </div>
+                      ) : null}
                     </div>
 
                     <div className="grid gap-10 lg:grid-cols-[1fr_auto]">
@@ -503,6 +529,11 @@ export default function AdminDashboard() {
                         <button onClick={(e) => { e.stopPropagation(); setReplyModal({ open: true, res }); setReplyMessage(""); }} className="flex h-12 w-full items-center justify-center gap-3 rounded-2xl bg-navy px-8 text-sm font-bold text-gold shadow-lg transition hover:bg-navy-light active:scale-95">
                           <Reply className="h-4 w-4" /> Répondre
                         </button>
+                        {res.status === "CONFIRMED" && res.paymentStatus !== "paid" && (
+                          <button onClick={(e) => { e.stopPropagation(); copyPaymentLink(res); }} className="flex h-11 w-full items-center justify-center gap-3 rounded-2xl bg-gold px-8 text-xs font-bold uppercase tracking-widest text-navy shadow-lg transition hover:brightness-110 active:scale-95">
+                            <CreditCard className="h-4 w-4" /> Lien de paiement
+                          </button>
+                        )}
                         <div className="flex gap-2">
                           <button onClick={(e) => { e.stopPropagation(); updateReservationStatus(res.id, "CONFIRMED"); }} className="flex-1 flex h-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 text-xs font-bold transition hover:bg-emerald-500 hover:text-white border border-emerald-100">
                             CONFIRMER

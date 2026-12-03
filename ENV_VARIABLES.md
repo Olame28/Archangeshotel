@@ -36,6 +36,28 @@ GESTION_PASSWORD=<mot-de-passe-fort-gestion>
 **Important** : aucun mot de passe par défaut n'existe dans le code. Sans ces
 variables, les pages `/admin` et `/gestion` refusent toute connexion.
 
+## Paiement en ligne (CinetPay)
+```
+CINETPAY_SITE_ID=<site_id-du-dashboard-marchand>
+CINETPAY_API_KEY=<apikey-du-dashboard-marchand>
+PAYMENT_CDF_RATE=2800
+NEXT_PUBLIC_SITE_URL=https://archangeshotel.com
+```
+
+- `CINETPAY_SITE_ID` / `CINETPAY_API_KEY` : fournis par CinetPay après
+  validation du compte marchand. Sans eux, la page `/payment/[id]` affiche
+  « paiement en ligne bientôt disponible ».
+- `PAYMENT_CDF_RATE` : taux USD → CDF utilisé pour proposer le paiement en
+  francs congolais (défaut 2800). À ajuster selon le cours réel.
+- `NEXT_PUBLIC_SITE_URL` : URL publique du site, utilisée pour générer les
+  liens de paiement dans `/admin`.
+
+Fonctionnement : le client choisit USD ou CDF sur `/payment/[id]`, est
+redirigé vers le guichet sécurisé CinetPay (M-Pesa, Airtel Money, Orange
+Money, Visa, Mastercard), puis le webhook `/api/payment/notify` confirme le
+paiement automatiquement. Le statut est toujours revérifié via l'API
+CinetPay — jamais sur la seule déclaration du client.
+
 ## Comment obtenir une base PostgreSQL gratuite?
 
 ### Option 1: Neon (Recommandé)

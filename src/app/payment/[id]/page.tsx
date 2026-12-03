@@ -1,39 +1,34 @@
 "use client";
 
 import { useEffect, useState, use } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   AlertCircle,
   ArrowRight,
+  BadgeCheck,
   BedDouble,
   Building2,
-  Check,
+  CalendarDays,
   CheckCircle2,
   Clock,
   CreditCard,
-  Globe,
+  Landmark,
+  Loader2,
   Lock,
   Megaphone,
-  Phone,
-  Shield,
+  ShieldCheck,
   Smartphone,
-  Star,
-  UtensilsCrossed,
-  Camera,
-  MapPin,
+  Users,
+  Wallet,
+  XCircle,
 } from "lucide-react";
 import Link from "next/link";
 import { site } from "@/lib/site";
 
-/* ────────────────────────────────────────────
-   Types
-   ──────────────────────────────────────────── */
 interface ReservationData {
   id: string;
   firstName: string;
   lastName: string;
-  email: string;
-  phone: string;
   type: string;
   checkin: string;
   checkout: string;
@@ -42,74 +37,64 @@ interface ReservationData {
   hall?: { name: string; capacity: number; price: number };
   totalAmount: number | null;
   currency: string | null;
-  paymentMode: string;
-  lang: string;
+  paymentStatus: string;
 }
 
-type PaymentMethod = "mpesa" | "airtel" | "orange" | "visa" | "mastercard" | null;
-type Step = "review" | "method" | "details" | "success";
+type Currency = "USD" | "CDF";
 
-const METHODS = [
-  { id: "mpesa" as PaymentMethod, name: "M-Pesa", provider: "Safaricom", icon: Smartphone, gradient: "from-[#31A24C] to-[#1F7A35]", tag: "Mobile Money" },
-  { id: "airtel" as PaymentMethod, name: "Airtel Money", provider: "Airtel", icon: Phone, gradient: "from-[#E41C38] to-[#B81428]", tag: "Mobile Money" },
-  { id: "orange" as PaymentMethod, name: "Orange Money", provider: "Orange", icon: Globe, gradient: "from-[#FF8000] to-[#E67E00]", tag: "Mobile Money" },
-  { id: "visa" as PaymentMethod, name: "Visa", provider: "International", icon: CreditCard, gradient: "from-[#1434CB] to-[#1E90FF]", tag: "Carte bancaire" },
-  { id: "mastercard" as PaymentMethod, name: "MasterCard", provider: "International", icon: CreditCard, gradient: "from-[#EB001B] to-[#FF5F00]", tag: "Carte bancaire" },
-];
-
-const typeIcons: Record<string, typeof BedDouble> = { room: BedDouble, restaurant: UtensilsCrossed, event: Megaphone, photoshoot: Camera };
-const typeLabels: Record<string, string> = { room: "Chambre", restaurant: "Restaurant", event: "Salle d'événement", photoshoot: "Séance photo" };
-
-const fmtDate = (d: string) => {
-  if (!d) return "—";
-  return new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" });
+const typeIcons: Record<string, typeof BedDouble> = {
+  room: BedDouble,
+  restaurant: Megaphone,
+  event: Building2,
+  photoshoot: CreditCard,
+  excursion: Landmark,
 };
-function nightsBetween(a: string, b: string) {
+const typeLabels: Record<string, string> = {
+  room: "Chambre",
+  restaurant: "Restaurant",
+  event: "Salle d'événement",
+  photoshoot: "Séance photo",
+  excursion: "Excursion",
+};
+
+const fmtDate = (d: string) =>
+  d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" }) : "—";
+
+const nightsBetween = (a: string, b: string) => {
   if (!a || !b) return 0;
   const ms = new Date(b).getTime() - new Date(a).getTime();
   return ms > 0 ? Math.round(ms / 86400000) : 0;
-}
+};
 
-/* ────────────────────────────────────────────
-   Component
-   ──────────────────────────────────────────── */
 export default function PaymentPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const [reservation, setReservation] = useState<ReservationData | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
-
-  const [step, setStep] = useState<Step>("review");
-  const [method, setMethod] = useState<PaymentMethod>(null);
+  const [currency, setCurrency] = useState<Currency>("USD");
   const [submitting, setSubmitting] = useState(false);
+  const [payError, setPayError] = useState("");
+  const [cdfRate, setCdfRate] = useState(2800);
+  const [onlinePayment, setOnlinePayment] = useState(true);
 
-  // Mobile money fields
-  const [mobilePhone, setMobilePhone] = useState("");
-  const [mobileName, setMobileName] = useState("");
+  const token =
+    typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("t");
 
-  // Card fields
-  const [cardNumber, setCardNumber] = useState("");
-  const [cardExpiry, setCardExpiry] = useState("");
-  const [cardCvv, setCardCvv] = useState("");
-  const [cardName, setCardName] = useState("");
-
-  const [token] = useState<string | null>(() =>
-    typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("t")
-  );
-
-  // Fetch reservation
   useEffect(() => {
     (async () => {
       if (!token) {
-        setError("Lien de paiement invalide");
+        setError("Lien de paiement invalide ou expiré");
         setLoading(false);
         return;
       }
       try {
         const r = await fetch(`/api/payment/${id}?t=${encodeURIComponent(token)}`);
         const j = await r.json();
-        if (j.success) setReservation(j.reservation);
-        else setError(j.message || "Réservation introuvable");
+        if (j.success) {
+          setReservation(j.reservation);
+          if (typeof j.cdfRate === "number") setCdfRate(j.cdfRate);
+          if (j.cinetPayEnabled === false) setOnlinePayment(false);
+        } else setError(j.message || "Réservation introuvable");
       } catch {
         setError("Erreur de connexion");
       } finally {
@@ -118,569 +103,327 @@ export default function PaymentPage({ params }: { params: Promise<{ id: string }
     })();
   }, [id, token]);
 
-  // Format card number with spaces
-  const formatCardNumber = (v: string) => {
-    const digits = v.replace(/\D/g, "").slice(0, 16);
-    return digits.replace(/(.{4})/g, "$1 ").trim();
-  };
+  const amountUsd = reservation?.totalAmount ?? 0;
+  const displayAmount =
+    currency === "CDF" ? Math.ceil((amountUsd * cdfRate) / 5) * 5 : amountUsd;
 
-  // Format expiry MM/YY
-  const formatExpiry = (v: string) => {
-    const digits = v.replace(/\D/g, "").slice(0, 4);
-    if (digits.length >= 3) return digits.slice(0, 2) + "/" + digits.slice(2);
-    return digits;
-  };
-
-  // Submit payment
-  const handleSubmit = async () => {
-    if (!reservation || !method || !token) return;
+  const handlePay = async () => {
+    if (!reservation || !token || submitting) return;
     setSubmitting(true);
+    setPayError("");
     try {
-      await fetch(`/api/payment/${id}?t=${encodeURIComponent(token || "")}`, {
-        method: "PATCH",
+      const r = await fetch("/api/payment/initiate", {
+        method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          paymentMethod: METHODS.find((m) => m.id === method)?.name || method,
-          transactionRef: method && ["mpesa", "airtel", "orange"].includes(method) ? mobilePhone : `CARD-${cardNumber.slice(-4)}`,
-        }),
+        body: JSON.stringify({ id, t: token, currency }),
       });
-      setStep("success");
+      const j = await r.json();
+      if (j.success && j.paymentUrl) {
+        window.location.href = j.paymentUrl;
+        return;
+      }
+      setPayError(j.message || "Impossible d'initier le paiement");
     } catch {
-      setError("Erreur lors du paiement");
+      setPayError("Erreur réseau, réessayez");
     } finally {
       setSubmitting(false);
     }
   };
 
-  const isMobile = method && ["mpesa", "airtel", "orange"].includes(method);
-  const isCard = method && ["visa", "mastercard"].includes(method);
-  const canSubmit = isMobile
-    ? mobilePhone.replace(/\D/g, "").length >= 9
-    : isCard
-      ? cardNumber.replace(/\D/g, "").length >= 15 && cardExpiry.length >= 5 && cardCvv.length >= 3 && cardName.trim().length > 0
-      : false;
-
   /* ── Loading ── */
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#0a0f1e]">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--theme-secondary)]">
         <div className="text-center">
-          <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-4 border-gold/30 border-t-gold" />
-          <p className="font-sans text-sm text-cream/50">Chargement…</p>
+          <Loader2 className="mx-auto h-8 w-8 animate-spin text-[var(--gold)]" />
+          <p className="mt-4 font-sans text-sm text-white/50">Chargement sécurisé…</p>
         </div>
       </div>
     );
   }
 
-  /* ── Error ── */
-  if (error && !reservation) {
+  /* ── Erreur / introuvable ── */
+  if (error || !reservation) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#0a0f1e] p-4">
-        <div className="max-w-md text-center">
-          <AlertCircle className="mx-auto h-12 w-12 text-red-400" />
-          <h2 className="mt-4 font-serif text-xl text-cream">{error}</h2>
-          <p className="mt-2 font-sans text-sm text-cream/50">Veuillez vérifier le lien ou contacter l&apos;hôtel.</p>
-          <a href={`tel:${site.phonesRaw[0]}`} className="mt-6 inline-block rounded-full bg-gold px-6 py-2.5 font-sans text-xs font-bold uppercase tracking-widest text-navy">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--theme-secondary)] p-4">
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="max-w-md rounded-3xl border border-white/10 bg-white/5 p-10 text-center backdrop-blur-md"
+        >
+          <AlertCircle className="mx-auto h-12 w-12 text-[var(--terracotta)]" />
+          <h2 className="mt-4 font-serif text-2xl text-white">{error || "Réservation introuvable"}</h2>
+          <p className="mt-2 text-sm text-white/50">
+            Vérifiez le lien reçu ou contactez directement l&apos;hôtel.
+          </p>
+          <a
+            href={`tel:${site.phonesRaw[0]}`}
+            className="mt-6 inline-flex items-center gap-2 rounded-full bg-[var(--gold)] px-6 py-3 text-xs font-bold uppercase tracking-widest text-[var(--theme-secondary)] transition hover:brightness-110"
+          >
             Appeler l&apos;hôtel
           </a>
-        </div>
+        </motion.div>
       </div>
     );
   }
 
-  if (!reservation) return null;
-
   const nights = nightsBetween(reservation.checkin, reservation.checkout);
-  const amount = reservation.totalAmount || 0;
   const TypeIcon = typeIcons[reservation.type] || BedDouble;
+  const alreadyPaid = reservation.paymentStatus === "paid";
 
-  /* ══════════════════════════════════════════
-     RENDER
-     ══════════════════════════════════════════ */
+  /* ── Déjà payé ── */
+  if (alreadyPaid) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[var(--theme-secondary)] p-4">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="max-w-md rounded-3xl border border-emerald-400/20 bg-emerald-400/5 p-10 text-center"
+        >
+          <CheckCircle2 className="mx-auto h-14 w-14 text-emerald-400" />
+          <h2 className="mt-4 font-serif text-2xl text-white">Paiement confirmé</h2>
+          <p className="mt-2 text-sm text-white/60">
+            Votre réservation est réglée. Un reçu vous a été envoyé par email.
+          </p>
+          <Link
+            href="/"
+            className="mt-6 inline-flex items-center gap-2 rounded-full bg-[var(--gold)] px-6 py-3 text-xs font-bold uppercase tracking-widest text-[var(--theme-secondary)]"
+          >
+            Retour au site
+          </Link>
+        </motion.div>
+      </div>
+    );
+  }
+
+  /* ═══════════ RENDER ═══════════ */
   return (
-    <div className="min-h-screen bg-[#0a0f1e]">
-      {/* Decorative background */}
+    <div className="min-h-screen bg-[var(--theme-secondary)]">
+      {/* halo décoratif */}
       <div className="pointer-events-none fixed inset-0">
-        <div className="absolute -right-40 top-0 h-[500px] w-[500px] rounded-full bg-gold/5 blur-[120px]" />
-        <div className="absolute -left-32 bottom-0 h-[400px] w-[400px] rounded-full bg-gold/3 blur-[100px]" />
-        <div className="absolute inset-0 opacity-[0.03] [background-image:radial-gradient(circle_at_1px_1px,white_1px,transparent_0)] [background-size:28px_28px]" />
+        <div className="absolute -top-40 left-1/2 h-[500px] w-[700px] -translate-x-1/2 rounded-full bg-[var(--gold)]/10 blur-[140px]" />
       </div>
 
-      <div className="relative mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-16">
-        {/* Header */}
+      <div className="relative mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-16">
+        {/* En-tête */}
         <div className="mb-10 text-center">
           <Link href="/" className="inline-block">
-            <p className="font-serif text-2xl text-cream sm:text-3xl">Archanges Hôtel</p>
+            <p className="font-serif text-3xl font-light text-white">Archanges Hôtel</p>
           </Link>
-          <div className="mx-auto mt-3 h-0.5 w-12 bg-gold/60" />
-          <p className="mt-3 font-sans text-[10px] font-bold uppercase tracking-[0.4em] text-gold/80">Paiement sécurisé</p>
+          <div className="mx-auto mt-3 h-px w-16 bg-[var(--gold)]/60" />
+          <p className="mt-3 flex items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-[0.35em] text-[var(--gold-light)]">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            Paiement sécurisé — CinetPay
+          </p>
         </div>
 
-        {/* Steps indicator */}
-        <div className="mb-10 flex items-center justify-center gap-1">
-          {[
-            { key: "review", label: "Résumé" },
-            { key: "method", label: "Mode" },
-            { key: "details", label: "Détails" },
-          ].map((s, i) => {
-            const stepOrder = ["review", "method", "details"];
-            const currentIdx = stepOrder.indexOf(step);
-            const thisIdx = i;
-            const done = currentIdx > thisIdx;
-            const active = step === s.key || (step === "success" && i === 2);
-            return (
-              <div key={s.key} className="flex items-center gap-1">
-                <div className={`flex h-8 w-8 items-center justify-center rounded-full border-2 text-[11px] font-bold transition-all ${
-                  active ? "border-gold bg-gold text-navy" : done ? "border-emerald-400 bg-emerald-400 text-white" : "border-white/15 text-white/30"
-                }`}>
-                  {done ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : i + 1}
-                </div>
-                <span className={`hidden font-sans text-[9px] font-bold uppercase tracking-widest sm:block ${
-                  active ? "text-gold" : "text-white/30"
-                }`}>{s.label}</span>
-                {i < 2 && <div className={`mx-1 h-0.5 w-4 ${done ? "bg-emerald-400" : "bg-white/10"}`} />}
+        <div className="grid gap-6 lg:grid-cols-[1fr_320px] lg:items-start">
+          {/* Carte réservation */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] backdrop-blur-md"
+          >
+            <div className="flex items-center gap-4 border-b border-white/10 px-6 py-5 sm:px-8">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--gold)]/15 text-[var(--gold-light)]">
+                <TypeIcon className="h-5 w-5" />
               </div>
-            );
-          })}
-        </div>
-
-        <div className="grid gap-8 lg:grid-cols-[1fr_340px] lg:items-start">
-          {/* Main content */}
-          <AnimatePresence mode="wait">
-            {/* ── STEP: Review ── */}
-            {step === "review" && (
-              <motion.div
-                key="review"
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
-                transition={{ duration: 0.25 }}
-                className="overflow-hidden rounded-3xl border border-white/10 bg-white/5 shadow-2xl backdrop-blur-md"
-              >
-                <div className="bg-gradient-to-r from-navy to-navy-light px-7 py-6">
-                  <div className="flex items-center gap-3">
-                    <TypeIcon className="h-5 w-5 text-gold" />
-                    <div>
-                      <p className="font-serif text-lg text-cream">{typeLabels[reservation.type] || reservation.type}</p>
-                      <p className="font-sans text-xs text-cream/50">Réservation {reservation.id.slice(-6).toUpperCase()}</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-6 p-7">
-                  {/* Dates */}
-                  {reservation.type === "room" && (
-                    <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
-                      <div className="grid grid-cols-2 gap-4 text-center">
-                        <div>
-                          <p className="font-sans text-[9px] font-bold uppercase tracking-widest text-gold/70">Arrivée</p>
-                          <p className="mt-1 font-serif text-base text-cream">{fmtDate(reservation.checkin)}</p>
-                        </div>
-                        <div>
-                          <p className="font-sans text-[9px] font-bold uppercase tracking-widest text-gold/70">Départ</p>
-                          <p className="mt-1 font-serif text-base text-cream">{fmtDate(reservation.checkout)}</p>
-                        </div>
-                      </div>
-                      <div className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-gold/10 px-3 py-2">
-                        <Clock className="h-3.5 w-3.5 text-gold" />
-                        <span className="font-sans text-xs font-bold text-gold">{nights} nuit{nights > 1 ? "s" : ""}</span>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Room/Hall info */}
-                  {reservation.type === "room" && reservation.room && (
-                    <div className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/5 p-4">
-                      <BedDouble className="h-6 w-6 text-gold" />
-                      <div>
-                        <p className="font-sans text-sm font-medium text-cream">{reservation.room.name}</p>
-                        <p className="font-sans text-xs text-cream/50">{reservation.room.price} $ / nuit</p>
-                      </div>
-                    </div>
-                  )}
-                  {reservation.type === "event" && reservation.hall && (
-                    <div className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/5 p-4">
-                      <Building2 className="h-6 w-6 text-gold" />
-                      <div>
-                        <p className="font-sans text-sm font-medium text-cream">{reservation.hall.name}</p>
-                        <p className="font-sans text-xs text-cream/50">{reservation.hall.capacity} places</p>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Guest */}
-                  <div className="flex items-center gap-4">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gold/15 text-gold">
-                      <span className="font-serif text-sm font-bold">{reservation.firstName[0]}</span>
-                    </div>
-                    <div>
-                      <p className="font-sans text-sm font-medium text-cream">{reservation.firstName} {reservation.lastName}</p>
-                      <p className="font-sans text-xs text-cream/45">{reservation.guests} personne{reservation.guests > 1 ? "s" : ""}</p>
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={() => setStep("method")}
-                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-gold to-[#d4a843] py-4 font-sans text-xs font-bold uppercase tracking-[0.2em] text-navy shadow-lg transition hover:shadow-xl"
-                  >
-                    Procéder au paiement <ArrowRight className="h-4 w-4" />
-                  </button>
-                </div>
-              </motion.div>
-            )}
-
-            {/* ── STEP: Choose method ── */}
-            {step === "method" && (
-              <motion.div
-                key="method"
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
-                transition={{ duration: 0.25 }}
-                className="overflow-hidden rounded-3xl border border-white/10 bg-white/5 shadow-2xl backdrop-blur-md"
-              >
-                <div className="px-7 pt-7 pb-2">
-                  <h2 className="font-serif text-xl text-cream">Choisir le mode de paiement</h2>
-                  <p className="mt-2 font-sans text-sm text-cream/50">Sélectionnez votre moyen de paiement préféré.</p>
-                </div>
-
-                <div className="space-y-3 p-7 pt-4">
-                  {METHODS.map((m) => {
-                    const Icon = m.icon;
-                    const active = method === m.id;
-                    return (
-                      <button
-                        key={m.id}
-                        onClick={() => setMethod(m.id)}
-                        className={`flex w-full items-center gap-4 rounded-2xl border-2 p-4 text-left transition-all ${
-                          active
-                            ? "border-gold bg-gold/10 shadow-lg"
-                            : "border-white/8 bg-white/3 hover:border-white/20 hover:bg-white/5"
-                        }`}
-                      >
-                        <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${m.gradient} text-white shadow-md`}>
-                          <Icon className="h-5 w-5" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="font-sans text-sm font-semibold text-cream">{m.name}</p>
-                          <p className="font-sans text-xs text-cream/45">{m.provider} · {m.tag}</p>
-                        </div>
-                        <div className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
-                          active ? "border-gold bg-gold" : "border-white/20"
-                        }`}>
-                          {active && <Check className="h-3 w-3 text-navy" strokeWidth={3} />}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="flex gap-3 px-7 pb-7">
-                  <button
-                    onClick={() => setStep("review")}
-                    className="rounded-xl border border-white/15 px-6 py-3 font-sans text-xs font-bold uppercase tracking-wider text-cream/70 transition hover:bg-white/5"
-                  >
-                    Retour
-                  </button>
-                  <button
-                    onClick={() => { if (method) setStep("details"); }}
-                    disabled={!method}
-                    className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-gold to-[#d4a843] py-3 font-sans text-xs font-bold uppercase tracking-[0.15em] text-navy shadow-lg transition hover:shadow-xl disabled:opacity-40"
-                  >
-                    Continuer <ArrowRight className="h-4 w-4" />
-                  </button>
-                </div>
-              </motion.div>
-            )}
-
-            {/* ── STEP: Payment details ── */}
-            {step === "details" && method && (
-              <motion.div
-                key="details"
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
-                transition={{ duration: 0.25 }}
-                className="overflow-hidden rounded-3xl border border-white/10 bg-white/5 shadow-2xl backdrop-blur-md"
-              >
-                <div className="px-7 pt-7 pb-2">
-                  <div className="flex items-center gap-3">
-                    {(() => {
-                      const m = METHODS.find((x) => x.id === method);
-                      if (!m) return null;
-                      const Icon = m.icon;
-                      return (
-                        <div className={`flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br ${m.gradient} text-white`}>
-                          <Icon className="h-5 w-5" />
-                        </div>
-                      );
-                    })()}
-                    <div>
-                      <h2 className="font-serif text-xl text-cream">{METHODS.find((m) => m.id === method)?.name}</h2>
-                      <p className="font-sans text-xs text-cream/50">Renseignez vos informations de paiement</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-5 p-7">
-                  {isMobile && (
-                    <>
-                      <div>
-                        <label className="mb-2 block font-sans text-[10px] font-bold uppercase tracking-widest text-cream/50">Numéro de téléphone</label>
-                        <div className="flex items-center gap-2 rounded-xl border-2 border-white/10 bg-white/5 px-4 py-3 transition focus-within:border-gold">
-                          <Phone className="h-4 w-4 text-gold/60" />
-                          <input
-                            type="tel"
-                            value={mobilePhone}
-                            onChange={(e) => setMobilePhone(e.target.value)}
-                            placeholder="Ex : 099 772 1582"
-                            className="flex-1 bg-transparent font-sans text-sm text-cream placeholder:text-cream/25 focus:outline-none"
-                          />
-                        </div>
-                      </div>
-                      <div>
-                        <label className="mb-2 block font-sans text-[10px] font-bold uppercase tracking-widest text-cream/50">Nom complet (tel que sur le compte)</label>
-                        <input
-                          type="text"
-                          value={mobileName}
-                          onChange={(e) => setMobileName(e.target.value)}
-                          placeholder={`${reservation.firstName} ${reservation.lastName}`}
-                          className="w-full rounded-xl border-2 border-white/10 bg-white/5 px-4 py-3 font-sans text-sm text-cream placeholder:text-cream/25 transition focus:border-gold focus:outline-none"
-                        />
-                      </div>
-                      <div className="rounded-xl border border-gold/20 bg-gold/5 p-4">
-                        <p className="font-sans text-xs leading-relaxed text-cream/60">
-                          Vous recevrez une notification sur votre téléphone pour confirmer le paiement. Assurez-vous que le numéro correspond à votre compte {METHODS.find((m) => m.id === method)?.name}.
-                        </p>
-                      </div>
-                    </>
-                  )}
-
-                  {isCard && (
-                    <>
-                      <div>
-                        <label className="mb-2 block font-sans text-[10px] font-bold uppercase tracking-widest text-cream/50">Numéro de carte</label>
-                        <div className="flex items-center gap-2 rounded-xl border-2 border-white/10 bg-white/5 px-4 py-3 transition focus-within:border-gold">
-                          <CreditCard className="h-4 w-4 text-gold/60" />
-                          <input
-                            type="text"
-                            value={cardNumber}
-                            onChange={(e) => setCardNumber(formatCardNumber(e.target.value))}
-                            placeholder="4242 4242 4242 4242"
-                            maxLength={19}
-                            className="flex-1 bg-transparent font-sans text-sm tracking-wider text-cream placeholder:text-cream/25 focus:outline-none"
-                          />
-                          <div className="flex gap-1">
-                            {method === "visa" && <span className="font-sans text-[9px] font-bold text-blue-400">VISA</span>}
-                            {method === "mastercard" && <span className="font-sans text-[9px] font-bold text-orange-400">MC</span>}
-                          </div>
-                        </div>
-                      </div>
-                      <div>
-                        <label className="mb-2 block font-sans text-[10px] font-bold uppercase tracking-widest text-cream/50">Titulaire de la carte</label>
-                        <input
-                          type="text"
-                          value={cardName}
-                          onChange={(e) => setCardName(e.target.value)}
-                          placeholder="NOM PRÉNOM"
-                          className="w-full rounded-xl border-2 border-white/10 bg-white/5 px-4 py-3 font-sans text-sm uppercase text-cream placeholder:text-cream/25 transition focus:border-gold focus:outline-none"
-                        />
-                      </div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <label className="mb-2 block font-sans text-[10px] font-bold uppercase tracking-widest text-cream/50">Expiration</label>
-                          <input
-                            type="text"
-                            value={cardExpiry}
-                            onChange={(e) => setCardExpiry(formatExpiry(e.target.value))}
-                            placeholder="MM/AA"
-                            maxLength={5}
-                            className="w-full rounded-xl border-2 border-white/10 bg-white/5 px-4 py-3 font-sans text-sm text-cream placeholder:text-cream/25 transition focus:border-gold focus:outline-none"
-                          />
-                        </div>
-                        <div>
-                          <label className="mb-2 block font-sans text-[10px] font-bold uppercase tracking-widest text-cream/50">CVV</label>
-                          <input
-                            type="password"
-                            value={cardCvv}
-                            onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, "").slice(0, 4))}
-                            placeholder="•••"
-                            maxLength={4}
-                            className="w-full rounded-xl border-2 border-white/10 bg-white/5 px-4 py-3 font-sans text-sm text-cream placeholder:text-cream/25 transition focus:border-gold focus:outline-none"
-                          />
-                        </div>
-                      </div>
-                    </>
-                  )}
-
-                  {/* Security note */}
-                  <div className="flex items-start gap-3 rounded-xl border border-white/5 bg-white/3 p-4">
-                    <Lock className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-                    <div>
-                      <p className="font-sans text-xs font-semibold text-cream/70">Paiement 100 % sécurisé</p>
-                      <p className="mt-1 font-sans text-[11px] leading-relaxed text-cream/40">Vos données sont chiffrées de bout en bout. Conformité PCI DSS.</p>
-                    </div>
-                  </div>
-
-                  <div className="flex gap-3 pt-2">
-                    <button
-                      onClick={() => setStep("method")}
-                      className="rounded-xl border border-white/15 px-6 py-3 font-sans text-xs font-bold uppercase tracking-wider text-cream/70 transition hover:bg-white/5"
-                    >
-                      Retour
-                    </button>
-                    <button
-                      onClick={handleSubmit}
-                      disabled={submitting || !canSubmit}
-                      className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-gold to-[#d4a843] py-3.5 font-sans text-xs font-bold uppercase tracking-[0.15em] text-navy shadow-lg transition hover:shadow-xl disabled:opacity-40"
-                    >
-                      {submitting ? (
-                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-navy/30 border-t-navy" />
-                      ) : (
-                        <>
-                          <Lock className="h-4 w-4" />
-                          Payer {amount.toLocaleString("fr-FR")} {reservation.currency || "USD"}
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
-              </motion.div>
-            )}
-
-            {/* ── STEP: Success ── */}
-            {step === "success" && (
-              <motion.div
-                key="success"
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.4 }}
-                className="overflow-hidden rounded-3xl border border-white/10 bg-white/5 shadow-2xl backdrop-blur-md"
-              >
-                <div className="px-7 pt-10 pb-6 text-center">
-                  <motion.div
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    transition={{ type: "spring", stiffness: 260, damping: 20, delay: 0.2 }}
-                    className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-500/15"
-                  >
-                    <CheckCircle2 className="h-10 w-10 text-emerald-400" />
-                  </motion.div>
-                  <h2 className="font-serif text-2xl text-cream">Paiement effectué</h2>
-                  <p className="mt-3 font-sans text-sm leading-relaxed text-cream/55">
-                    Votre paiement de <strong className="text-cream">{amount.toLocaleString("fr-FR")} {reservation.currency || "USD"}</strong> a été traité avec succès.
-                    Vous recevrez une confirmation par e-mail.
-                  </p>
-                </div>
-                <div className="mx-7 mb-7 rounded-2xl border border-white/10 bg-white/5 p-5">
-                  <div className="space-y-3 font-sans text-sm">
-                    <div className="flex justify-between">
-                      <span className="text-cream/45">Référence</span>
-                      <span className="font-medium text-cream">{reservation.id.slice(-8).toUpperCase()}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-cream/45">Mode de paiement</span>
-                      <span className="font-medium text-cream">{METHODS.find((m) => m.id === method)?.name}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-cream/45">Montant</span>
-                      <span className="font-bold text-gold">{amount.toLocaleString("fr-FR")} {reservation.currency || "USD"}</span>
-                    </div>
-                  </div>
-                </div>
-                <div className="px-7 pb-7 text-center">
-                  <p className="font-sans text-xs text-cream/35">Archanges Hôtel — Minova, Sud-Kivu, RDC</p>
-                  <p className="mt-1 font-sans text-xs text-cream/25">Tél. : +243 997 721 582 / +243 991 570 543</p>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          {/* Sidebar — summary */}
-          <aside className="lg:sticky lg:top-8">
-            <div className="overflow-hidden rounded-3xl border border-white/10 bg-white/5 shadow-xl backdrop-blur-md">
-              {/* Hotel header */}
-              <div className="bg-gradient-to-br from-navy to-navy-light px-6 py-5">
-                <div className="flex items-center gap-2 text-gold">
-                  <MapPin className="h-4 w-4" />
-                  <span className="font-sans text-[10px] font-bold uppercase tracking-widest">Récapitulatif</span>
-                </div>
-                <p className="mt-2 font-serif text-lg text-cream">{site.name}</p>
-                <p className="mt-0.5 font-sans text-xs text-cream/50">{site.address}</p>
+              <div>
+                <p className="font-serif text-lg text-white">
+                  {typeLabels[reservation.type] || reservation.type}
+                </p>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-white/40">
+                  Réservation {reservation.id.slice(-6).toUpperCase()}
+                </p>
               </div>
+              <BadgeCheck className="ml-auto h-5 w-5 text-emerald-400" />
+            </div>
 
-              <div className="space-y-4 p-6">
-                <div className="flex justify-between">
-                  <span className="font-sans text-xs text-cream/45">Type</span>
-                  <span className="font-sans text-sm font-medium text-cream">{typeLabels[reservation.type]}</span>
-                </div>
-                {reservation.type === "room" && (
-                  <>
-                    <div className="flex justify-between">
-                      <span className="font-sans text-xs text-cream/45">Séjour</span>
-                      <span className="text-right font-sans text-sm text-cream">
-                        {fmtDate(reservation.checkin)}<br />→ {fmtDate(reservation.checkout)}
+            <div className="space-y-5 px-6 py-6 sm:px-8">
+              {reservation.type === "room" && (
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                    <p className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--gold-light)]/70">
+                      <CalendarDays className="h-3 w-3" /> Arrivée
+                    </p>
+                    <p className="mt-1.5 font-serif text-base text-white">{fmtDate(reservation.checkin)}</p>
+                  </div>
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                    <p className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--gold-light)]/70">
+                      <CalendarDays className="h-3 w-3" /> Départ
+                    </p>
+                    <p className="mt-1.5 font-serif text-base text-white">{fmtDate(reservation.checkout)}</p>
+                  </div>
+                  {nights > 0 && (
+                    <div className="col-span-2 flex items-center justify-center gap-2 rounded-xl bg-[var(--gold)]/10 py-2.5">
+                      <Clock className="h-3.5 w-3.5 text-[var(--gold)]" />
+                      <span className="text-xs font-bold text-[var(--gold-light)]">
+                        {nights} nuit{nights > 1 ? "s" : ""}
                       </span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="font-sans text-xs text-cream/45">Durée</span>
-                      <span className="font-sans text-sm font-medium text-cream">{nights} nuit{nights > 1 ? "s" : ""}</span>
-                    </div>
-                    {reservation.room && (
-                      <div className="flex justify-between">
-                        <span className="font-sans text-xs text-cream/45">Chambre</span>
-                        <span className="font-sans text-sm text-cream">{reservation.room.name}</span>
-                      </div>
-                    )}
-                  </>
-                )}
-                {reservation.type === "event" && reservation.hall && (
-                  <div className="flex justify-between">
-                    <span className="font-sans text-xs text-cream/45">Salle</span>
-                    <span className="font-sans text-sm text-cream">{reservation.hall.name}</span>
-                  </div>
-                )}
-                <div className="flex justify-between">
-                  <span className="font-sans text-xs text-cream/45">Client</span>
-                  <span className="font-sans text-sm text-cream">{reservation.firstName} {reservation.lastName}</span>
+                  )}
                 </div>
+              )}
 
-                {/* Amount */}
-                <div className="border-t border-white/10 pt-4">
-                  <div className="flex items-end justify-between">
-                    <span className="font-sans text-[10px] font-bold uppercase tracking-widest text-gold/70">Montant total</span>
-                    <div className="text-right">
-                      <p className="font-serif text-3xl text-cream">{amount.toLocaleString("fr-FR")}</p>
-                      <p className="font-sans text-xs text-cream/40">{reservation.currency || "USD"}</p>
-                    </div>
+              {reservation.room && (
+                <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                  <BedDouble className="h-5 w-5 shrink-0 text-[var(--gold)]" />
+                  <div>
+                    <p className="text-sm font-medium text-white">{reservation.room.name}</p>
+                    <p className="text-xs text-white/45">{reservation.room.price} $ / nuit</p>
                   </div>
+                </div>
+              )}
+              {reservation.hall && (
+                <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                  <Building2 className="h-5 w-5 shrink-0 text-[var(--gold)]" />
+                  <div>
+                    <p className="text-sm font-medium text-white">{reservation.hall.name}</p>
+                    <p className="text-xs text-white/45">{reservation.hall.capacity} places</p>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--gold)]/15 font-serif text-sm font-bold text-[var(--gold-light)]">
+                  {reservation.firstName[0]}
+                </div>
+                <div className="flex items-center gap-1.5 text-sm text-white/70">
+                  <Users className="h-3.5 w-3.5 text-white/35" />
+                  {reservation.firstName} {reservation.lastName} · {reservation.guests} personne
+                  {reservation.guests > 1 ? "s" : ""}
                 </div>
               </div>
             </div>
+          </motion.div>
 
-            {/* Trust badges */}
-            <div className="mt-5 grid grid-cols-3 gap-2">
+          {/* Colonne paiement */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+            className="space-y-5"
+          >
+            {/* Montant */}
+            <div className="rounded-3xl border border-[var(--gold)]/25 bg-gradient-to-b from-[var(--gold)]/15 to-transparent p-6 text-center backdrop-blur-md">
+              <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/50">
+                Montant à régler
+              </p>
+              <p className="mt-2 font-serif text-4xl font-light text-white">
+                {displayAmount.toLocaleString("fr-FR")}
+                <span className="ml-2 text-xl text-[var(--gold-light)]">{currency}</span>
+              </p>
+              {currency === "CDF" && (
+                <p className="mt-1.5 text-[11px] text-white/40">
+                  ≈ {amountUsd.toLocaleString("fr-FR")} USD — taux indicatif
+                </p>
+              )}
+
+              {/* Sélecteur devise */}
+              <div className="mt-5 grid grid-cols-2 gap-1 rounded-full border border-white/15 bg-black/30 p-1">
+                {(["USD", "CDF"] as Currency[]).map((c) => (
+                  <button
+                    key={c}
+                    onClick={() => setCurrency(c)}
+                    className={`rounded-full py-2 text-[11px] font-bold uppercase tracking-[0.2em] transition-all ${
+                      currency === c
+                        ? "bg-[var(--gold)] text-[var(--theme-secondary)]"
+                        : "text-white/60 hover:text-white"
+                    }`}
+                  >
+                    {c === "USD" ? "Dollar US" : "Francs CDF"}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Moyens acceptés */}
+            <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur-md">
+              <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.25em] text-white/45">
+                Moyens de paiement acceptés
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { icon: Smartphone, label: "M-Pesa" },
+                  { icon: Smartphone, label: "Airtel Money" },
+                  { icon: Smartphone, label: "Orange Money" },
+                  { icon: CreditCard, label: "Visa" },
+                  { icon: CreditCard, label: "Mastercard" },
+                ].map(({ icon: Icon, label }) => (
+                  <span
+                    key={label}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-white/65"
+                  >
+                    <Icon className="h-3 w-3 text-[var(--gold)]" />
+                    {label}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* CTA */}
+            {onlinePayment ? (
+              <button
+                onClick={handlePay}
+                disabled={submitting}
+                className="group flex w-full items-center justify-center gap-3 rounded-full bg-[var(--gold)] py-4 text-xs font-bold uppercase tracking-[0.22em] text-[var(--theme-secondary)] shadow-[0_16px_40px_-12px_rgba(201,162,75,0.5)] transition-all hover:brightness-110 disabled:opacity-60"
+              >
+                {submitting ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <>
+                    <Lock className="h-4 w-4" />
+                    Payer {displayAmount.toLocaleString("fr-FR")} {currency}
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                  </>
+                )}
+              </button>
+            ) : (
+              <div className="rounded-2xl border border-[var(--gold)]/30 bg-[var(--gold)]/10 p-5 text-center">
+                <p className="text-sm font-semibold text-[var(--gold-light)]">
+                  Le paiement en ligne arrive bientôt
+                </p>
+                <p className="mt-1.5 text-xs leading-relaxed text-white/55">
+                  En attendant, réglez sur place ou contactez l&apos;hôtel pour un paiement
+                  Mobile Money manuel.
+                </p>
+                <a
+                  href={`tel:${site.phonesRaw[0]}`}
+                  className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/20 px-5 py-2.5 text-[10px] font-bold uppercase tracking-[0.2em] text-white/80 transition hover:bg-white/10"
+                >
+                  {site.phones[0]}
+                </a>
+              </div>
+            )}
+
+            {payError && (
+              <p className="flex items-center justify-center gap-2 text-center text-xs text-red-300">
+                <XCircle className="h-3.5 w-3.5" /> {payError}
+              </p>
+            )}
+
+            {/* Réassurance */}
+            <div className="space-y-2.5 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
               {[
-                { icon: Lock, label: "Chiffré" },
-                { icon: Shield, label: "PCI DSS" },
-                { icon: Star, label: "Sécurisé" },
-              ].map((b) => (
-                <div key={b.label} className="rounded-xl border border-white/5 bg-white/3 p-3 text-center">
-                  <b.icon className="mx-auto h-4 w-4 text-gold/60" />
-                  <p className="mt-1 font-sans text-[8px] font-bold uppercase tracking-wider text-cream/35">{b.label}</p>
-                </div>
+                { icon: ShieldCheck, text: "Paiement 100 % sécurisé par CinetPay" },
+                { icon: Wallet, text: "Vos données bancaires ne transitent jamais par nos serveurs" },
+                { icon: BadgeCheck, text: "Confirmation immédiate après paiement" },
+              ].map(({ icon: Icon, text }) => (
+                <p key={text} className="flex items-center gap-2.5 text-[11px] text-white/55">
+                  <Icon className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                  {text}
+                </p>
               ))}
             </div>
-
-            {/* Phone */}
-            <div className="mt-5 rounded-2xl border border-white/5 bg-white/3 p-4 text-center backdrop-blur-sm">
-              <p className="font-sans text-[9px] font-bold uppercase tracking-widest text-cream/30">Besoin d&apos;aide ?</p>
-              <a href={`tel:${site.phonesRaw[0]}`} className="mt-1 block font-serif text-base text-gold hover:text-gold/80">
-                {site.phones[0]}
-              </a>
-            </div>
-          </aside>
+          </motion.div>
         </div>
+
+        <p className="mt-8 text-center text-[10px] uppercase tracking-[0.25em] text-white/30">
+          Une question ?{" "}
+          <a href={`tel:${site.phonesRaw[0]}`} className="text-[var(--gold-light)] hover:underline">
+            {site.phones[0]}
+          </a>
+        </p>
       </div>
     </div>
   );
