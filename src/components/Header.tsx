@@ -109,31 +109,6 @@ export function Header() {
             </div>
           </Link>
 
-          <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Navigation principale">
-            {nav.map((item) => {
-              const sectionId = item.href.split("#")[1];
-              const isActive = pathname === "/" && activeSection === sectionId;
-              return (
-                <Link
-                  key={item.href + item.label}
-                  href={item.href}
-                  onClick={(e) => handleNavClick(e, item)}
-                  aria-current={isActive ? "true" : undefined}
-                  className={`link-underline relative rounded-full px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.16em] transition-colors xl:px-4 xl:text-[11px] ${
-                    isActive
-                      ? "text-[var(--gold-light)]"
-                      : "text-white/70 hover:text-white"
-                  }`}
-                >
-                  {item.label}
-                  {isActive && (
-                    <span className="absolute -bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-[var(--gold)]" />
-                  )}
-                </Link>
-              );
-            })}
-          </nav>
-
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
@@ -161,6 +136,38 @@ export function Header() {
             </button>
           </div>
         </div>
+
+        {/* Barre des sections — toujours visible, scroll horizontal sur mobile */}
+        <nav
+          aria-label="Sections du site"
+          className="glass-dark no-scrollbar mx-auto mt-2 flex max-w-6xl items-center gap-1 overflow-x-auto rounded-full px-2 py-1.5 shadow-xl shadow-black/20 sm:gap-1.5 sm:px-3"
+        >
+          {nav.map((item) => {
+            const sectionId = item.href.split("#")[1];
+            const isActive = pathname === "/" && activeSection === sectionId;
+            return (
+              <Link
+                key={item.href + item.label}
+                href={item.href}
+                onClick={(e) => {
+                  handleNavClick(e, item);
+                  setOpen(false);
+                }}
+                aria-current={isActive ? "true" : undefined}
+                className={`relative flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] transition-colors sm:px-4 sm:text-[11px] ${
+                  isActive
+                    ? "bg-[var(--gold)]/20 text-[var(--gold-light)]"
+                    : "text-white/60 hover:bg-white/5 hover:text-white"
+                }`}
+              >
+                {item.label}
+                {isActive && (
+                  <span className="h-1 w-1 rounded-full bg-[var(--gold)]" />
+                )}
+              </Link>
+            );
+          })}
+        </nav>
       </header>
 
       {/* Menu mobile plein écran */}
